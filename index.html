@@ -292,9 +292,11 @@
     .tv { display: none; }
     .phone { display: flex; margin-top: 1.55em; }
   }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body>
+<nav class="sr" id="sr" aria-label="Links"></nav>
 <div class="room" id="room">
   <!-- One cast badge for both sets. Keep the lettering independent of the screen fonts. -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -391,46 +393,6 @@ function showSound() {
   }
 }
 
-// Keep both channels through the cabinet EQ. Short, unequal reflections give
-// each speaker a place in the room without adding an audible repeating echo.
-function cabinet(ctx, source) {
-  function filter(input, type, hz, q, gain = 0) {
-    const node = ctx.createBiquadFilter();
-    node.type = type;
-    node.frequency.value = hz;
-    node.Q.value = q;
-    node.gain.value = gain;
-    input.connect(node);
-    return node;
-  }
-  const lowCut = filter(source, 'highpass', 125, 0);
-  const body = filter(lowCut, 'peaking', 340, 1.25, 2.6);
-  const presence = filter(body, 'peaking', 2100, .85, 1.7);
-  const speaker = filter(presence, 'lowpass', 7800, 0);
-  const tv = ctx.createGain(), phone = ctx.createGain();
-  speaker.connect(tv);
-  source.connect(phone);
-  const split = ctx.createChannelSplitter(2), reflections = ctx.createChannelMerger(2);
-  filter(speaker, 'lowpass', 3800, 0).connect(split);
-  for (const [channel, seconds, level] of [[0, .013, .13], [1, .019, .11]]) {
-    const delay = ctx.createDelay(.05), gain = ctx.createGain();
-    delay.delayTime.value = seconds;
-    gain.gain.value = level;
-    split.connect(delay, channel);
-    delay.connect(gain).connect(reflections, 0, 1 - channel);
-  }
-  reflections.connect(tv);
-  tv.connect(ctx.destination);
-  phone.connect(ctx.destination);
-  function matchCase() {
-    tv.gain.setTargetAtTime(tall.matches ? 0 : .93, ctx.currentTime, .025);
-    phone.gain.setTargetAtTime(tall.matches ? 1 : 0, ctx.currentTime, .025);
-  }
-  tv.gain.value = phone.gain.value = 0;
-  matchCase();
-  tall.addEventListener('change', matchCase);
-}
-
 function syncMusic() {
   const quiet = muted || document.hidden;
   if (context) {
@@ -454,7 +416,7 @@ async function prepareMusic() {
       loop = context.createBufferSource();
       loop.buffer = buffer;
       loop.loop = true;
-      cabinet(context, loop);
+      loop.connect(context.destination); /* plain stereo on both sets: Seb preferred it to the TV speaker filter */
       loop.start();
     } catch {
       context?.close().catch(() => {});
@@ -703,16 +665,34 @@ function makeCreature(R, ri, pick, P) {
 /* ---------- pins ---------- */
 function pinHazard(P) { const c = mk(25, 25), x = c.getContext('2d'); x.beginPath(); x.moveTo(12.5, 1); x.lineTo(24, 12.5); x.lineTo(12.5, 24); x.lineTo(1, 12.5); x.closePath(); x.fillStyle = '#fff'; x.fill(); x.lineWidth = 2.5; x.strokeStyle = P.hot; x.stroke(); x.fillStyle = '#000'; x.fillRect(11, 6, 3, 9); x.fillRect(11, 17, 3, 3); return crisp(c); }
 function pinStar(R, ri, pick, P) { const n = 4 + ri(6), S = 27, c = mk(S, S), x = c.getContext('2d'), inner = .3 + R() * .25; const path = (r) => { x.beginPath(); for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n - Math.PI / 2, rr = i % 2 ? r * inner : r; x.lineTo(S / 2 + Math.cos(a) * rr, S / 2 + Math.sin(a) * rr); } x.closePath(); }; path(13); x.fillStyle = DARK; x.fill(); path(11); x.fillStyle = pick([P.hi, P.hot, '#ffffff', P.ramp[3]]); x.fill(); path(5); x.fillStyle = pick(['#ffffff', P.hot, P.hi]); x.fill(); return crisp(c); }
-function pinBadge(R, ri, pick, P) { const c = mk(44, 15), x = c.getContext('2d'), a = pick([P.hot, P.hi, P.ramp[2]]); x.fillStyle = a; x.fillRect(0, 0, 44, 15); x.fillStyle = mixc(a, '#000000', .45); x.fillRect(0, 8, 44, 7); x.fillStyle = '#fff'; x.fillRect(0, 0, 44, 1); x.fillRect(0, 0, 1, 15); x.fillStyle = DARK; x.fillRect(0, 14, 44, 1); x.fillRect(43, 0, 1, 15); const t = T(pick(['NEW!', '100%', 'OK', '24/7', 'HOT', 'WOW', 'SEB', 'NO.1']), '8px Silkscreen', '#ffffff', true); x.drawImage(t, Math.round((44 - t.tw) / 2) - 2, 1); return c; }
+function pinBadge(R, ri, pick, P) { const c = mk(44, 15), x = c.getContext('2d'), a = pick([P.hot, P.hi, P.ramp[2]]); x.fillStyle = a; x.fillRect(0, 0, 44, 15); x.fillStyle = mixc(a, '#000000', .45); x.fillRect(0, 8, 44, 7); x.fillStyle = '#fff'; x.fillRect(0, 0, 44, 1); x.fillRect(0, 0, 1, 15); x.fillStyle = DARK; x.fillRect(0, 14, 44, 1); x.fillRect(43, 0, 1, 15); const t = T(pick(STICKERS), '8px Silkscreen', '#ffffff', true); x.drawImage(t, Math.round((44 - t.tw) / 2) - 2, 1); return c; }
 function pinOrb(R, P) { const S = 21, c = mk(S, S), x = c.getContext('2d'), id = x.createImageData(S, S), d = id.data, cols = [P.ramp[1], P.ramp[2], P.ramp[3], '#ffffff'].map(hex), lx = -.5, ly = -.6; for (let y = 0; y < S; y++) for (let xx = 0; xx < S; xx++) { const dx = (xx - 10) / 10, dy = (y - 10) / 10, dd = dx * dx + dy * dy, o = (y * S + xx) * 4; if (dd > 1) continue; let col; if (dd > .8) col = [7, 7, 13]; else { const nz = Math.sqrt(1 - dd); let v = Math.max(0, Math.min(.999, .15 + dx * lx + dy * ly + nz * .5)) * 3; const k = v | 0; col = cols[k + ((v - k) > BAYER[(y & 3) << 2 | (xx & 3)] ? 1 : 0)]; } d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; } x.putImageData(id, 0, 0); return c; }
 function pinSmiley(P) { const c = mk(19, 19), x = c.getContext('2d'); x.beginPath(); x.arc(9.5, 9.5, 9, 0, 7); x.fillStyle = DARK; x.fill(); x.beginPath(); x.arc(9.5, 9.5, 7.6, 0, 7); x.fillStyle = P.hi; x.fill(); crisp(c); x.fillStyle = '#fff'; x.fillRect(5, 4, 2, 1); x.fillStyle = DARK; x.fillRect(6, 6, 2, 3); x.fillRect(11, 6, 2, 3); x.fillRect(5, 11, 1, 1); x.fillRect(13, 11, 1, 1); x.fillRect(6, 12, 7, 1); return c; }
 
-/* ---------- content (placeholder) ---------- */
-const SECTIONS = ['PROJECTS', 'ABOUT', 'LINKS'];
-const PROJECTS = [['HOLLY JOLLY CRAFT', 'xmas minecraft server'], ['SIRA', 'local ai chat + rag'], ['DUSKWATCH', 'first-person game'], ['POWER DASHBOARD', 'linux desktop widgets'], ['TREETOP', 'placeholder']];
-const ABOUT = ["hi, i'm seb.", 'i make games, minecraft', 'mods and linux things.', '', '(placeholder text)'];
-const LINKS = ['github.com/sebscrim', '(placeholder link)', '(placeholder link)'];
-const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'TIMES DIED: 0', 'THIS SCREEN WAS GENERATED', 'ALL SYSTEMS NOMINAL', 'DRINK WATER', 'STAY TUNED', 'DO NOT ADJUST YOUR SET'];
+/* ---------- content (Seb's draft: ~/Notes/sebscr.im/site-copy.md) ---------- */
+/* menu entries in order: [label, what the panel shows] */
+const MENU = [['ABOUT', 'about'], ['PROJECTS', 'projects'], ['CLICK HERE!!!', 'links']];
+const SECTIONS = MENU.map(m => m[0]);
+const PROJECTS = [['THIS', '']];
+const ABOUT = ["hi, i'm seb.", '', 'i made the song too. like it?'];
+const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear']];
+const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'STAY TUNED', 'LIMITLESS POTENTIAL', 'ALSO CHECK OUT MR. NEW YEAR'];
+const STICKERS = ['NEW!', '100%', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1'];
+/* draw n different items with exactly n random numbers, so a seed keeps its look when lists change length */
+function pickN(a, n, R) { const pool = a.slice(), out = []; for (let i = 0; i < n && pool.length; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out; }
+/* break text into lines that fit maxW; long words break after a "/" or "." */
+function wrap(str, font, maxW) {
+  const fits = x => T(x, font, '#fff', true).tw <= maxW, out = []; let line = '';
+  for (const word of str.split(' ')) {
+    const tryLine = line ? line + ' ' + word : word;
+    if (fits(tryLine)) { line = tryLine; continue; }
+    if (line) out.push(line);
+    line = word;
+    while (!fits(line)) { let k = line.length - 1; while (k > 1 && !(/[\/.]/.test(line[k - 1]) && fits(line.slice(0, k)))) k--; if (k <= 1) { k = line.length - 1; while (k > 1 && !fits(line.slice(0, k))) k--; } out.push(line.slice(0, k)); line = line.slice(k); }
+  }
+  if (line || !out.length) out.push(line);
+  return out;
+}
 
 /* ---------- build a screen from a seed ---------- */
 let S = null, sel = 0, hover = -1, staticUntil = 0, crtOn = 1; let clock = 0, jumpAt = -1e9, bootAt = -1;
@@ -754,10 +734,16 @@ function build(seed) {
   o.menuX = o.mirror ? o.panel.x + pw + 18 : 20 + (o.vtext ? 12 : 0); o.menuY = port ? pb + 15 + Math.round(spare * .2) : o.panel.y + 12 + mr;
   if (port) o.vtext = false;
   o.hudY = o.tickTop ? H - 22 : H - 31;
+  { /* the menu must fit beside (TV) or under (phone) the panel: fall back to narrower fonts */
+    const edge = W - (o.vtext ? 22 : 4), room = port ? W - 12 : o.mirror ? edge - o.menuX : o.panel.x - o.menuX - 8;
+    const need = f => port ? SECTIONS.reduce((a, n) => a + T(n, f, '#fff', true).tw, 0) + 14 * (SECTIONS.length - 1) + 12 : Math.max(...SECTIONS.map(n => T(n, f, '#fff', true).tw));
+    for (const f of [o.menuFont, '8px Silkscreen', '16px VT323']) if (need(f) <= room) { o.menuFont = f; break; } else o.menuFont = f;
+    if (!port && need(o.menuFont) > room) { if (o.mirror) o.menuX = edge - need(o.menuFont); else o.menuX = Math.max(6, o.panel.x - 8 - need(o.menuFont)); }
+  }
   o.cursor = pick(['>', '*', '#', '+', '~']);
   o.tickY = o.tickTop ? 0 : H - 13; o.tickSp = (18 + R() * 40) * (ch(.2) ? -1 : 1);
   o.tickInv = ch(.4);
-  const msgs = shuffle(TICKS.slice(), R).slice(0, 4); msgs.splice(1, 0, 'NOW SHOWING SEED ' + seed);
+  const msgs = pickN(TICKS, 4, R); msgs.splice(1, 0, 'NOW SHOWING SEED ' + seed);
   o.tickStr = msgs.join(pick(['  ***  ', '  +++  ', '  ///  ', '  <>  '])) + pick(['  ***  ', '  +++  ']);
   o.hud = pick(['hp', 'visitor', 'clock', 'rec', 'none']); o.visitor = String(ri(999999)).padStart(6, '0');
   o.creatures = []; const nc = 1 + ri(3);
@@ -804,19 +790,24 @@ function drawScreen(t, frameN) {
   else if (S.border === 'hazard') { for (let i = -4; i < pn.w + 4; i++) { const on = ((i + Math.floor(t * 6)) >> 2) & 1; s.fillStyle = on ? P.hot : DARK; s.fillRect(pn.x + i, pn.y - 4, 1, 4); s.fillRect(pn.x + i, pn.y + pn.h, 1, 4); } for (let i = 0; i < pn.h; i++) { const on = (i >> 2) & 1; s.fillStyle = on ? P.hot : DARK; s.fillRect(pn.x - 4, pn.y + i, 4, 1); s.fillRect(pn.x + pn.w, pn.y + i, 4, 1); } s.fillStyle = DARK; s.fillRect(pn.x, pn.y, pn.w, 13); headInk = P.hot; }
   else { for (let i = 0; i < 13; i++) { s.fillStyle = P.ramp[Math.min(3, 3 - Math.floor(i / 3.3))]; s.fillRect(pn.x, pn.y + i, pn.w, 1); } s.fillStyle = DARK; s.fillRect(pn.x - 1, pn.y - 1, pn.w + 2, 1); s.fillRect(pn.x - 1, pn.y + pn.h, pn.w + 2, 1); s.fillRect(pn.x - 1, pn.y, 1, pn.h); s.fillRect(pn.x + pn.w, pn.y, 1, pn.h); headInk = '#ffffff'; }
   put(T(SECTIONS[sel], '8px Silkscreen', headInk, true), pn.x + 5, pn.y + 2);
-  let cy = pn.y + 19; const cx = pn.x + 7;
-  if (sel === 0) for (const [n, d] of PROJECTS) { put(T(n, S.body, P.hi, true), cx, cy); put(T(d.toUpperCase(), S.body, P.ink, true), cx + 6, cy + S.lh - 1); cy += S.lh * 2 + 1; }
-  else if (sel === 1) for (const l of ABOUT) { if (l) put(T(l.toUpperCase(), S.body, P.ink, true), cx, cy); cy += S.lh + 2; }
-  else for (const l of LINKS) { put(T('> ' + l.toUpperCase(), S.body, P.hi, true), cx, cy); cy += S.lh + 5; }
-  /* menu */
+  let cy = pn.y + 19; const cx = pn.x + 7, tw = pn.w - 14, kind = MENU[sel][1];
   hits = [];
+  if (kind === 'projects') for (const [n, d] of PROJECTS) { put(T(n, S.body, P.hi, true), cx, cy); cy += S.lh;
+    if (d) for (const l of wrap(d.toUpperCase(), S.body, tw - 6)) { put(T(l, S.body, P.ink, true), cx + 6, cy - 1); cy += S.lh; } cy += 1; }
+  else if (kind === 'about') for (const p of ABOUT) { if (p) for (const l of wrap(p.toUpperCase(), S.body, tw)) { put(T(l, S.body, P.ink, true), cx, cy); cy += S.lh + 2; } else cy += S.lh + 2; }
+  else for (const [label, url] of LINKS) {
+    const y0 = cy, lines = wrap(label.toUpperCase(), S.body, tw - 10), on = hover === url;
+    put(T('>', S.body, P.hot, true), cx + (on ? Math.round(Math.sin(t * 8)) : 0), cy);
+    for (const l of lines) { put(T(l, S.body, on ? '#ffffff' : P.hi, true), cx + 10, cy); cy += S.lh; }
+    hits.push({ x: cx - 4, y: y0 - 3, w: tw + 8, h: cy - y0 + 3, url }); cy += 5; }
+  /* menu */
   if (S.port) { /* one row under the panel, near the thumbs */
-    const cs = SECTIONS.map((n, i) => T(n, S.menuFont, i === sel ? P.hi : (i === hover ? '#ffffff' : P.ink), true)), gap = 14;
+    const cs = SECTIONS.map((n, i) => T(n, S.menuFont, i === sel ? P.hi : (hover === i ? '#ffffff' : P.ink), true)), gap = 14;
     let mx = Math.round((W - cs.reduce((a, c) => a + c.tw, 0) - gap * (cs.length - 1)) / 2) + 4;
     cs.forEach((c, i) => { put(c, mx, S.menuY); hits.push({ x: mx - 9, y: S.menuY - 8, w: c.tw + 16, h: 26, i });
       if (i === sel) put(T(S.cursor, S.menuFont, P.hot, true), mx - 10 + Math.round(Math.sin(t * 6)), S.menuY); mx += c.tw + gap; });
   } else for (let i = 0; i < SECTIONS.length; i++) {
-    const my = S.menuY + i * 19, on = i === sel, c = T(SECTIONS[i], S.menuFont, on ? P.hi : (i === hover ? '#ffffff' : P.ink), true);
+    const my = S.menuY + i * 19, on = i === sel, c = T(SECTIONS[i], S.menuFont, on ? P.hi : (hover === i ? '#ffffff' : P.ink), true);
     put(c, S.menuX, my); hits.push({ x: S.menuX - 12, y: my - 3, w: c.tw + 16, h: 16, i });
     if (on) put(T(S.cursor, S.menuFont, P.hot, true), S.menuX - 11 + Math.round(Math.sin(t * 6)), my);
   }
@@ -1078,9 +1069,9 @@ function toScreen(e) {
   if (crtOn && gl && !S.port) { const cv = curv(); let cx = u * 2 - 1, cy = vv * 2 - 1; const ox = Math.abs(cy) / cv[0], oy = Math.abs(cx) / cv[1]; cx += cx * ox * ox; cy += cy * oy * oy; u = cx * .5 + .5; vv = cy * .5 + .5; }
   return [u * W, (1 - vv) * H];
 }
-const hitAt = e => { const [x, y] = toScreen(e); const h = hits.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h); return h ? h.i : -1; };
-view.addEventListener('mousemove', e => { hover = hitAt(e); view.style.cursor = hover >= 0 ? 'pointer' : 'crosshair'; });
-view.addEventListener('click', e => { const i = hitAt(e); if (i >= 0) sel = i; });
+const hitAt = e => { const [x, y] = toScreen(e); return hits.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h); };
+view.addEventListener('mousemove', e => { const h = hitAt(e); hover = h ? (h.url || h.i) : -1; view.style.cursor = h ? 'pointer' : 'crosshair'; });
+view.addEventListener('click', e => { const h = hitAt(e); if (!h) return; if (h.url) window.open(h.url, '_blank', 'noopener'); else sel = h.i; });
 /* swipe across the glass: next or previous seed */
 let sw = null;
 view.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
@@ -1105,6 +1096,7 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 tall.addEventListener('change', () => { if (S) build(S.seed); });
+for (const [label, url] of LINKS) { const a = document.createElement('a'); a.href = url; a.textContent = label; document.getElementById('sr').append(a, ' '); }
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed); }, 150); });
 const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee'];
