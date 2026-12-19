@@ -109,7 +109,7 @@
   }
   .controls {
     position: absolute; display: flex; align-items: center; justify-content: center; gap: 1.2em;
-    left: 32%; right: 32%; bottom: 2.06em; height: 5.35em; z-index: 2;
+    left: 29%; right: 29%; bottom: 2.06em; height: 5.35em; z-index: 2;
     border-radius: 1em 1em 40% 40% / 1em 1em .52em .52em;
     background: var(--grain), linear-gradient(97deg, #282624, #1d1b1a 46%, #2c2928);
     background-blend-mode: soft-light, normal;
@@ -130,6 +130,13 @@
   .channel i::before { width: 2.8em; height: .94em; background: repeating-linear-gradient(90deg, #151920 0 .12em, #aeb6c055 .13em .22em, transparent .23em .44em); }
   .effect i { width: 3.5em; height: 3.5em; }
   .effect i::before { width: 1.34em; height: .92em; border: .17em solid #e6e9ed; border-radius: .28em; background: none; }
+  .sound svg { display: block; width: 6em; height: 6em; fill: currentColor; }
+  .sound path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
+  .sound .cross, .sound.silent .waves { display: none; }
+  .sound.silent .cross { display: block; }
+  .controls .sound i { width: 3.5em; height: 3.5em; color: #eeeae4; }
+  .controls .sound i::before { content: none; }
+  .controls .sound svg { width: 2.15em; height: 2.15em; }
   .controls button:hover i { filter: brightness(1.24); }
   .controls button:active i { transform: translateY(.12em); filter: brightness(.77); }
   .led { width: .8em; height: .8em; border-radius: 50%; background: #531d18; box-shadow: 0 0 0 .14em #151517; }
@@ -139,7 +146,7 @@
   @media (hover: hover) and (pointer: fine) and (min-height: 490px) { .legend { display: block; } }
 
   @media (max-height: 575px), (max-width: 700px) {
-    .controls { left: 26%; right: 26%; }
+    .controls { left: 22%; right: 22%; }
     .controls button { min-width: 7em; }
     .controls button::after { content: ''; position: absolute; inset: -1.8em 0; }
   }
@@ -231,7 +238,13 @@
   }
   .key.r { --hub: 8%; --light: 225deg; justify-content: flex-end; border-radius: 0 54% 64% 0 / 0 52% 48% 0; }
   .key.r::before { left: auto; right: -2%; transform: rotate(-8deg); }
-  .key.r span { color: #8b2922; }
+  .key.r button { position: absolute; right: 0; width: 58%; display: grid; place-items: center; }
+  .key.r .sound { top: 0; height: 43%; color: #303238; }
+  .key.r [data-act="fx"] { bottom: 0; height: 57%; color: #8b2922; }
+  .key.r button:active { background: #0002; }
+  .key.r button:focus-visible { outline: .6em solid #154eab; outline-offset: -1em; border-radius: 50%; }
+  .key.r span { display: block; width: auto; color: inherit; }
+  .key.r span::before { display: none; }
   .key span {
     display: grid; justify-items: center; width: 55%; gap: 3.6em;
     font: 700 3.67em/1 Arial, sans-serif; letter-spacing: .025em; color: #006452;
@@ -239,7 +252,7 @@
   }
   .key span::before { content: ''; width: .62em; height: .62em; border-radius: 50%; background: #5f5d5d; box-shadow: 0 .09em .06em #fff9, inset 0 .1em .15em #0007; }
   .key::before { content: ''; position: absolute; top: 42%; left: -2%; width: 66%; height: .28em; background: #504c50; box-shadow: 0 .27em .15em #fff9; transform: rotate(8deg); }
-  .key[aria-pressed=false] span { color: #555; }
+  .key [aria-pressed=false] span { color: #555; }
   .key:focus-visible { outline-color: #154eab; outline-offset: -.85em; }
   .pad {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -264,7 +277,7 @@
     box-shadow: inset 0 .29em .46em #a3d4ff, inset 0 -.37em .67em #0a2452, 0 .25em .48em #0008, 0 0 0 .33em #18395a;
   }
   .ok span { font: bold 3.33em Arial, sans-serif; color: #eaf7ff; text-shadow: 0 .16em .15em #173456; }
-  .key:active, .pad button:active { filter: brightness(.8); }
+  button.key:active, .pad button:active { filter: brightness(.8); }
   /* Leave more of a short viewport for the display. */
   .compact .lid { padding-top: 12.6em; border-top-left-radius: 48% 19em; border-top-right-radius: 48% 19em; }
   .compact .ear { top: 3em; transform: scale(.84); }
@@ -317,6 +330,7 @@
       <button data-act="prev" aria-label="Previous seed"><i></i></button>
       <button class="channel" data-act="seed" aria-label="New seed"><span>CHANNEL</span><i></i></button>
       <button class="plus" data-act="next" aria-label="Next seed"><i></i></button>
+      <button class="sound silent" aria-label="Play music"><i><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="2,9 6,9 12,4 12,20 6,15 2,15"/><path class="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="cross" d="M16 9L22 15M22 9L16 15"/></svg></i></button>
       <button class="effect" data-act="fx" aria-label="Tube effect" aria-pressed="true"><span>TUBE</span><i></i><b class="led"></b></button>
     </div>
   </div>
@@ -334,7 +348,10 @@
     <div class="base">
       <div class="keys">
         <button class="key" data-act="seed" aria-label="New seed"><span>SEED</span></button>
-        <button class="key r" data-act="fx" aria-label="LCD effect" aria-pressed="true"><span>LCD</span></button>
+        <div class="key r">
+          <button class="sound silent" aria-label="Play music"><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="2,9 6,9 12,4 12,20 6,15 2,15"/><path class="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="cross" d="M16 9L22 15M22 9L16 15"/></svg></button>
+          <button data-act="fx" aria-label="LCD effect" aria-pressed="true"><span>LCD</span></button>
+        </div>
         <div class="pad">
           <button class="u" data-act="up" aria-label="Menu up"></button>
           <button class="d" data-act="down" aria-label="Menu down"></button>
@@ -345,11 +362,45 @@
       </div>
     </div>
   </div>
-  <div class="legend"><b>R</b> new seed &nbsp; <b>← →</b> step seed &nbsp; <b>C</b> tube on/off &nbsp; <b>↑ ↓</b> / click: menu</div>
+  <div class="legend"><b>R</b> new seed &nbsp; <b>← →</b> step seed &nbsp; <b>M</b> mute &nbsp; <b>C</b> tube on/off &nbsp; <b>↑ ↓</b> / click: menu</div>
 </div>
 
+<audio id="music" src="music.mp3" loop preload="auto"></audio>
 <script>
 'use strict';
+const music = document.getElementById('music');
+const speakers = document.querySelectorAll('.sound');
+try { music.muted = localStorage.getItem('musicMuted') === 'yes'; } catch {}
+function showSound() {
+  const label = music.muted ? 'Unmute music' : music.paused ? 'Play music' : 'Mute music';
+  for (const b of speakers) {
+    b.classList.toggle('silent', music.muted || music.paused);
+    b.setAttribute('aria-label', label);
+    b.title = label;
+  }
+}
+function startMusic() {
+  if (!document.hidden && music.paused && !music.muted) music.play().catch(showSound);
+}
+function toggleMusic() {
+  music.muted = !music.muted && !music.paused;
+  try { localStorage.setItem('musicMuted', music.muted ? 'yes' : 'no'); } catch {}
+  startMusic();
+  showSound();
+}
+for (const b of speakers) b.addEventListener('click', toggleMusic);
+for (const event of ['play', 'pause', 'volumechange']) music.addEventListener(event, showSound);
+document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : startMusic());
+// Browsers can require a gesture. Let the speaker button handle its own first tap.
+document.addEventListener('click', e => { if (!e.target.closest('.sound')) startMusic(); });
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (e.key.toLowerCase() === 'm') toggleMusic();
+  else if (!e.target.closest('.sound')) startMusic();
+});
+showSound();
+startMusic();
+
 /* the picture is 320x240 on the TV. On the flip phone (tall windows) its size depends on the
    device: about 200 wide, with each dot drawn as lcdK x lcdK real dots. */
 let W = 0, H = 0, bgImg = null, bg32 = null, lcdK = 1;
