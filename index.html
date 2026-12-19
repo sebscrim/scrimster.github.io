@@ -1092,7 +1092,7 @@ const ACT = {
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { if (S) ACT[b.dataset.act](); });
 addEventListener('keydown', e => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
-  const act = { r: 'seed', R: 'seed', c: 'fx', C: 'fx', ArrowRight: 'next', ArrowLeft: 'prev', ArrowDown: 'down', ArrowUp: 'up' }[e.key];
+  const act = { s: 'seed', S: 'seed', r: 'seed', R: 'seed', t: 'fx', T: 'fx', ArrowRight: 'next', ArrowLeft: 'prev', ArrowDown: 'down', ArrowUp: 'up' }[e.key];
   if (!act) return;
   ACT[act]();
   e.preventDefault();
