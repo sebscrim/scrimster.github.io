@@ -108,39 +108,44 @@
       radial-gradient(ellipse 8% 93% at 85% 100%, #01030799 70%, transparent 84%);
   }
   .controls {
-    position: absolute; display: flex; align-items: center; justify-content: center; gap: 1.2em;
+    position: absolute; display: flex; align-items: center; justify-content: center; gap: .4em;
     left: 29%; right: 29%; bottom: 2.06em; height: 5.35em; z-index: 2;
     border-radius: 1em 1em 40% 40% / 1em 1em .52em .52em;
     background: var(--grain), linear-gradient(97deg, #282624, #1d1b1a 46%, #2c2928);
     background-blend-mode: soft-light, normal;
     box-shadow: 0 0 0 .22em #030303, 0 .28em .1em #6f6964, inset 0 .1em .16em #ffffff37, inset 0 -.48em .58em #0007;
   }
-  .controls button { height: 100%; position: relative; min-width: 4.2em; display: grid; place-items: center; }
+  .controls button { height: 100%; position: relative; min-width: 5.35em; display: grid; place-items: center; }
   .controls span { font: 600 clamp(5px, 1.13em, 2em)/1 Arial,sans-serif; letter-spacing: .08em; color: #cac4bd; text-shadow: 0 1px 1px #0009; }
   .controls i {
-    position: relative; display: grid; place-items: center; width: 2.75em; height: 2.75em; border-radius: 50%;
+    position: relative; display: grid; place-items: center; width: 3.25em; height: 3.25em; border-radius: 50%;
     background: var(--grain), linear-gradient(145deg, #5a5652, #34312f 53%, #201e1d);
     background-blend-mode: soft-light, normal;
     box-shadow: 0 0 0 .19em #090b0d, 0 .28em .14em #fff6, inset .06em .15em .17em #fff6, inset -.12em -.22em .2em #0006, 0 .28em .5em #000;
   }
-  .controls .channel, .controls .effect { display: flex; gap: 1em; padding: 0 .6em; }
-  .channel i { width: 5.25em; height: 2.28em; border-radius: 2em; }
-  .controls i::before, .controls .plus i::after { content: ''; position: absolute; width: 1.12em; height: .17em; background: #d7dbe0; }
+  .controls .channel, .controls .effect { display: flex; gap: 2.1em; padding: 0 1em; }
+  .controls .sound { margin-left: 3em; }
+  .channel i, .effect i { width: 10em; border-radius: 2em; }
+  .effect i { width: 7em; }
+  .controls [data-act="prev"] i::before, .controls .plus i::before, .controls .plus i::after { content: ''; position: absolute; width: 1.12em; height: .17em; background: #d7dbe0; }
   .controls .plus i::after { transform: rotate(90deg); }
-  .channel i::before { width: 2.8em; height: .94em; background: repeating-linear-gradient(90deg, #151920 0 .12em, #aeb6c055 .13em .22em, transparent .23em .44em); }
-  .effect i { width: 3.5em; height: 3.5em; }
-  .effect i::before { width: 1.34em; height: .92em; border: .17em solid #e6e9ed; border-radius: .28em; background: none; }
   .sound svg { display: block; width: 6em; height: 6em; fill: currentColor; }
   .sound path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
   .sound .cross, .sound.silent .waves { display: none; }
   .sound.silent .cross { display: block; }
-  .controls .sound i { width: 3.5em; height: 3.5em; color: #eeeae4; }
-  .controls .sound i::before { content: none; }
+  .controls .sound i { color: #eeeae4; }
   .controls .sound svg { width: 2.15em; height: 2.15em; }
   .controls button:hover i { filter: brightness(1.24); }
   .controls button:active i { transform: translateY(.12em); filter: brightness(.77); }
-  .led { width: .8em; height: .8em; border-radius: 50%; background: #531d18; box-shadow: 0 0 0 .14em #151517; }
-  [aria-pressed=true] .led { background: radial-gradient(circle at 40% 32%, #fff6c7, #ff4533 50%, #af1005); box-shadow: 0 0 0 .12em #290402, 0 0 1.1em .25em #ff311dbb; }
+  .led {
+    width: 1em; height: 1em; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #743528, #2a0b08 68%);
+    box-shadow: 0 0 0 .15em #110d0c, 0 .14em .13em #fff4;
+  }
+  [aria-pressed=true] .led {
+    background: radial-gradient(circle at 45% 43%, #fff 0 14%, #fff4cf 23%, #ff9280 43%, #ff2112 68%, #d30c01 90%);
+    box-shadow: 0 0 .26em .12em #ffac8a, 0 0 .64em .34em #ff2010,
+      0 0 1.45em .72em #ff1100bc, 0 0 3.2em 1.2em #ff180055;
+  }
   .legend { position: relative; display: none; margin-top: 1.2vh; font: clamp(10px, 1.3vh, 14px) ui-monospace, "DejaVu Sans Mono", monospace; color: #898894; letter-spacing: .05em; }
   .legend b { color: #c0bfcb; font-weight: normal; }
   @media (hover: hover) and (pointer: fine) and (min-height: 490px) { .legend { display: block; } }
@@ -328,10 +333,10 @@
     <div class="grille"></div>
     <div class="controls">
       <button data-act="prev" aria-label="Previous seed"><i></i></button>
-      <button class="channel" data-act="seed" aria-label="New seed"><span>CHANNEL</span><i></i></button>
+      <button class="channel" data-act="seed" aria-label="New seed"><i><span>CHANNEL</span></i></button>
       <button class="plus" data-act="next" aria-label="Next seed"><i></i></button>
       <button class="sound silent" aria-label="Play music"><i><svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="2,9 6,9 12,4 12,20 6,15 2,15"/><path class="waves" d="M15 8Q19 12 15 16M18 5Q25 12 18 19"/><path class="cross" d="M16 9L22 15M22 9L16 15"/></svg></i></button>
-      <button class="effect" data-act="fx" aria-label="Tube effect" aria-pressed="true"><span>TUBE</span><i></i><b class="led"></b></button>
+      <button class="effect" data-act="fx" aria-label="Tube effect" aria-pressed="true"><i><span>TUBE</span></i><b class="led"></b></button>
     </div>
   </div>
   <div class="phone" id="phone">
@@ -365,41 +370,116 @@
   <div class="legend"><b>R</b> new seed &nbsp; <b>← →</b> step seed &nbsp; <b>M</b> mute &nbsp; <b>C</b> tube on/off &nbsp; <b>↑ ↓</b> / click: menu</div>
 </div>
 
-<audio id="music" src="music.mp3" loop preload="auto"></audio>
+<audio id="music" src="music.mp3?v=2" loop preload="none"></audio>
 <script>
 'use strict';
+const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const music = document.getElementById('music');
 const speakers = document.querySelectorAll('.sound');
-try { music.muted = localStorage.getItem('musicMuted') === 'yes'; } catch {}
+let muted = false, context = null, loop = null;
+try { muted = localStorage.getItem('musicMuted') === 'yes'; } catch {}
 function showSound() {
-  const label = music.muted ? 'Unmute music' : music.paused ? 'Play music' : 'Mute music';
+  const playing = context ? context.state === 'running' && loop : !music.paused;
+  const label = muted ? 'Unmute music' : playing ? 'Mute music' : 'Play music';
   for (const b of speakers) {
-    b.classList.toggle('silent', music.muted || music.paused);
+    b.classList.toggle('silent', muted || !playing);
     b.setAttribute('aria-label', label);
     b.title = label;
   }
 }
-function startMusic() {
-  if (!document.hidden && music.paused && !music.muted) music.play().catch(showSound);
+
+// Keep both channels through the cabinet EQ. Short, unequal reflections give
+// each speaker a place in the room without adding an audible repeating echo.
+function cabinet(ctx, source) {
+  function filter(input, type, hz, q, gain = 0) {
+    const node = ctx.createBiquadFilter();
+    node.type = type;
+    node.frequency.value = hz;
+    node.Q.value = q;
+    node.gain.value = gain;
+    input.connect(node);
+    return node;
+  }
+  const lowCut = filter(source, 'highpass', 125, 0);
+  const body = filter(lowCut, 'peaking', 340, 1.25, 2.6);
+  const presence = filter(body, 'peaking', 2100, .85, 1.7);
+  const speaker = filter(presence, 'lowpass', 7800, 0);
+  const tv = ctx.createGain(), phone = ctx.createGain();
+  speaker.connect(tv);
+  source.connect(phone);
+  const split = ctx.createChannelSplitter(2), reflections = ctx.createChannelMerger(2);
+  filter(speaker, 'lowpass', 3800, 0).connect(split);
+  for (const [channel, seconds, level] of [[0, .013, .13], [1, .019, .11]]) {
+    const delay = ctx.createDelay(.05), gain = ctx.createGain();
+    delay.delayTime.value = seconds;
+    gain.gain.value = level;
+    split.connect(delay, channel);
+    delay.connect(gain).connect(reflections, 0, 1 - channel);
+  }
+  reflections.connect(tv);
+  tv.connect(ctx.destination);
+  phone.connect(ctx.destination);
+  function matchCase() {
+    tv.gain.setTargetAtTime(tall.matches ? 0 : .93, ctx.currentTime, .025);
+    phone.gain.setTargetAtTime(tall.matches ? 1 : 0, ctx.currentTime, .025);
+  }
+  tv.gain.value = phone.gain.value = 0;
+  matchCase();
+  tall.addEventListener('change', matchCase);
 }
-function toggleMusic() {
-  music.muted = !music.muted && !music.paused;
-  try { localStorage.setItem('musicMuted', music.muted ? 'yes' : 'no'); } catch {}
-  startMusic();
+
+function syncMusic() {
+  const quiet = muted || document.hidden;
+  if (context) {
+    if (quiet) context.suspend().catch(showSound);
+    else context.resume().catch(showSound);
+  } else if (quiet) music.pause();
+  else if (music.paused) music.play().catch(showSound);
   showSound();
 }
+async function prepareMusic() {
+  // A decoded buffer wraps on the audio clock, independent of animation frames.
+  // Direct file previews can't fetch a sibling MP3, so keep native playback there.
+  if (location.protocol !== 'file:' && window.AudioContext) {
+    try {
+      context = new AudioContext();
+      context.onstatechange = showSound;
+      if (muted || document.hidden) await context.suspend();
+      const response = await fetch(music.src);
+      if (!response.ok) throw new Error('Music unavailable');
+      const buffer = await context.decodeAudioData(await response.arrayBuffer());
+      loop = context.createBufferSource();
+      loop.buffer = buffer;
+      loop.loop = true;
+      cabinet(context, loop);
+      loop.start();
+    } catch {
+      context?.close().catch(() => {});
+      context = null;
+    }
+  }
+  syncMusic();
+}
+function toggleMusic() {
+  const running = context ? context.state === 'running' : !music.paused;
+  muted = !muted && running;
+  try { localStorage.setItem('musicMuted', muted ? 'yes' : 'no'); } catch {}
+  syncMusic();
+}
 for (const b of speakers) b.addEventListener('click', toggleMusic);
-for (const event of ['play', 'pause', 'volumechange']) music.addEventListener(event, showSound);
-document.addEventListener('visibilitychange', () => document.hidden ? music.pause() : startMusic());
-// Browsers can require a gesture. Let the speaker button handle its own first tap.
-document.addEventListener('click', e => { if (!e.target.closest('.sound')) startMusic(); });
+for (const event of ['play', 'pause']) music.addEventListener(event, showSound);
+document.addEventListener('visibilitychange', syncMusic);
+function unlockMusic(e) {
+  if (muted || e.target.closest('.sound')) return;
+  if (context ? context.state !== 'running' : music.paused) syncMusic();
+}
+document.addEventListener('click', unlockMusic);
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.key.toLowerCase() === 'm') toggleMusic();
-  else if (!e.target.closest('.sound')) startMusic();
+  else unlockMusic(e);
 });
-showSound();
-startMusic();
+prepareMusic();
 
 /* the picture is 320x240 on the TV. On the flip phone (tall windows) its size depends on the
    device: about 200 wide, with each dot drawn as lcdK x lcdK real dots. */
@@ -409,7 +489,6 @@ const scr = mk(4, 4);
 const s = scr.getContext('2d', { willReadFrequently: true });
 const amb = document.getElementById('amb'), actx = amb.getContext('2d', { willReadFrequently: true });
 const room = document.getElementById('room');
-const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* Reserve the lid, hinge and pad (81em plus clearance). Prefer a whole number of
    display pixels per LCD dot, but don't shrink the screen to a postage stamp at low DPR. */
