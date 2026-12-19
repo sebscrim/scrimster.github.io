@@ -146,9 +146,6 @@
     box-shadow: 0 0 .26em .12em #ffac8a, 0 0 .64em .34em #ff2010,
       0 0 1.45em .72em #ff1100bc, 0 0 3.2em 1.2em #ff180055;
   }
-  .legend { position: relative; display: none; margin-top: 1.2vh; font: clamp(10px, 1.3vh, 14px) ui-monospace, "DejaVu Sans Mono", monospace; color: #898894; letter-spacing: .05em; }
-  .legend b { color: #c0bfcb; font-weight: normal; }
-  @media (hover: hover) and (pointer: fine) and (min-height: 490px) { .legend { display: block; } }
 
   @media (max-height: 575px), (max-width: 700px) {
     .controls { left: 22%; right: 22%; }
@@ -292,7 +289,7 @@
   .compact .base { padding-top: 6.85em; }
   @media (max-aspect-ratio: 1/1) {
     .room { justify-content: flex-start; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
-    .tv, .legend { display: none; }
+    .tv { display: none; }
     .phone { display: flex; margin-top: 1.55em; }
   }
 </style>
@@ -367,7 +364,6 @@
       </div>
     </div>
   </div>
-  <div class="legend"><b>R</b> new seed &nbsp; <b>← →</b> step seed &nbsp; <b>M</b> mute &nbsp; <b>C</b> tube on/off &nbsp; <b>↑ ↓</b> / click: menu</div>
 </div>
 
 <audio id="music" src="music.mp3?v=2" loop preload="none"></audio>
