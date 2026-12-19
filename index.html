@@ -11,159 +11,338 @@
   html, body { margin: 0; height: 100%; background: #07060a; overflow: hidden; }
   body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
   .room { height: 100vh; height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(ellipse 78% 62% at 50% 46%, var(--glow, #1a1a2a) 0%, #07060a 70%); }
-
-  /* the set: every size hangs off --h (its height when wide, its width when tall) */
-  .tv { --h: min(84vh, 59vw); --h: min(84dvh, 59vw); position: relative; height: var(--h); display: flex; box-sizing: border-box;
-    padding: calc(var(--h) * .04) calc(var(--h) * .04) calc(var(--h) * .006);
-    border-radius: calc(var(--h) * .05) calc(var(--h) * .05) calc(var(--h) * .032) calc(var(--h) * .032);
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .11 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-      linear-gradient(177deg, #45423e 0%, #2b2927 11%, #1f1e1c 62%, #131211 100%);
-    box-shadow: inset 0 1px 0 #77726b, inset 0 calc(var(--h) * .006) calc(var(--h) * .012) #ffffff14,
-      inset 0 calc(var(--h) * -.014) calc(var(--h) * .024) #000c, inset calc(var(--h) * .005) 0 calc(var(--h) * .01) #ffffff0a,
-      inset calc(var(--h) * -.008) 0 calc(var(--h) * .016) #0009, 0 calc(var(--h) * .05) calc(var(--h) * .11) #000; }
-  .tv::before { content: ''; position: absolute; left: 8%; right: 8%; top: 100%; height: calc(var(--h) * .02);
-    background: linear-gradient(90deg, #0d0c0c 0 13%, transparent 13% 87%, #0d0c0c 87%); border-radius: 0 0 3px 3px; }
-  .tv::after { content: ''; position: absolute; left: -8%; right: -8%; top: calc(100% + var(--h) * .018); height: calc(var(--h) * .1);
-    background: radial-gradient(ellipse 44% 30% at 50% 0, #000, transparent), radial-gradient(ellipse 50% 100% at 50% 0, var(--glow, #1a1a2a), transparent 72%);
-    opacity: .7; pointer-events: none; }
-
-  .front { height: 100%; display: flex; flex-direction: column; align-items: center; }
-  .chin { flex: 1; width: 100%; display: grid; place-items: center; }
-  /* the maker's name as raised chrome letters, like the badge on an old set */
-  .logo { font: 700 calc(var(--h) * .036) Michroma, system-ui, sans-serif; letter-spacing: .2em; text-indent: .2em; line-height: 1;
-    background: linear-gradient(#ffffff 0%, #e4e1db 30%, #8a867f 50%, #5f5b55 56%, #c9c5be 76%, #f4f1eb 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    filter: drop-shadow(0 calc(var(--h) * -.0012) 0 #ffffff66) drop-shadow(0 calc(var(--h) * .0022) 0 #000) drop-shadow(0 calc(var(--h) * .004) calc(var(--h) * .004) #000c); }
-  .bezel { position: relative; height: calc(100% - var(--h) * .078); aspect-ratio: 4 / 3; box-sizing: border-box; overflow: hidden;
-    background: #050505; border-radius: calc(var(--h) * .075); padding: calc(var(--h) * .03);
-    box-shadow: 0 1px 0 #5f5b55, 0 -1px 0 #000, 0 0 0 calc(var(--h) * .004) #0c0c0c; }
-  #amb { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .6;
-    filter: blur(calc(var(--h) * .02)) saturate(1.5) brightness(1.25); }
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='136' height='136'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='.16'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background: radial-gradient(ellipse 66% 67% at 50% 45%, var(--glow, #1a1a2a) 23%, #07070b 83%);
+  }
+  button { all: unset; cursor: pointer; box-sizing: border-box; }
+  button:focus-visible { outline: 2px solid #75ebff; outline-offset: 2px; z-index: 4; }
+  /* The molded front overlaps a bowed speaker grille and a narrower stepped base. */
+  .tv {
+    --h: min(94vh, 81vw);
+    --h: min(94dvh, 81vw);
+    /* One em is 1/100 of the cabinet height. */
+    font-size: calc(var(--h) / 100);
+    position: relative; flex: none; width: 120em; height: 100em;
+    isolation: isolate;
+    border-radius: 2.4em; box-shadow: 0 1.1em 3.6em -1em #000;
+  }
+  .tv::before {
+    content: ''; position: absolute; inset: 94% -5% -1%;
+    background: radial-gradient(ellipse 48% 45% at 50% 64%, #000 48%, transparent);
+  }
+  .plinth {
+    position: absolute; inset: 94% 2% 0;
+    clip-path: polygon(0 0, 100% 0, 100% 48%, 97.5% 100%, 2.5% 100%, 0 48%);
+    border-radius: 0 0 50% 50% / 0 0 1.2em 1.2em;
+    background: linear-gradient(90deg, #16171b, transparent 6% 90%, #464443 96.5%, #151414 97.5%),
+      linear-gradient(#060708 56%, #1a1b1f 69%, #252422 78%, #121111 88%, #292827);
+    box-shadow: 0 -.2em .15em #000 inset;
+  }
+  .cabinet, .grille {
+    position: absolute; inset: 0 0 auto; height: 92.55%;
+    border-radius: 2.4em 2.4em 50% 50% / 2.4em 2.4em 2.05em 2.05em;
+    background: var(--grain),
+      radial-gradient(ellipse 64% 55% at 92% -11%, #c3c4cf30, transparent 74%),
+      linear-gradient(174deg, #474441, #302e2c 12%, #211f1e 48%, #171615 92%);
+    background-blend-mode: soft-light, normal, normal;
+    box-shadow: inset 0 .12em .17em #d7cec480, inset .18em 0 .4em #fff2, inset -.36em 0 .6em #090706b8,
+      inset 0 .64em 1.26em #ffefe512, inset 0 -.5em .72em #050405a6, 0 .27em .38em #050404;
+  }
+  .cabinet { z-index: 1; }
+  .cabinet::before, .grille::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: linear-gradient(174deg, transparent 60%, #0809103b 97%), linear-gradient(90deg, #07060640, #fff1 1.15%, transparent 4% 94%, #ffece60c 98%, #0004);
+  }
+  /* Stamped stereo mark and the raised die-cut badge below the glass. */
+  .stereo {
+    position: absolute; left: 5.6em; top: 1.75em; display: flex; align-items: center; gap: .65em;
+    color: #e5dfd9b5; opacity: .84; text-shadow: 0 .1em .08em #0008;
+  }
+  .stereo::before {
+    content: ''; width: 2em; height: 1.05em; transform: skew(-22deg);
+    background: linear-gradient(90deg, #e57364 28%, transparent 28% 36%, #86caa0 36% 64%, transparent 64% 72%, #75a6e9 72%);
+  }
+  .stereo span { font: italic bold 1.35em/1 Arial, sans-serif; letter-spacing: .02em; }
+  .logo { display: block; width: 15.5em; height: 3em; color: #09090b;
+    filter: drop-shadow(0 -.065em .03em #fff8) drop-shadow(0 .17em .05em #08090b) drop-shadow(0 .21em .18em #000a); }
+  .cabinet .logo { position: absolute; left: 50%; bottom: .88em; transform: translateX(-50%); }
+  .bezel {
+    position: absolute; top: 3.9em; left: 4.2em; width: 111.6em; height: 84.4em; box-sizing: border-box;
+    background: #090a0c; border-radius: 5.3em; padding: 1.4em; overflow: hidden;
+    box-shadow: 0 -.21em .22em #000, 0 .16em .13em #fff4, 0 0 0 .34em #0b0a0a, 0 0 .6em .41em #0006;
+  }
+  #amb { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .77;
+    filter: blur(1.45em) saturate(1.5) brightness(1.4); }
   .bezel::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    box-shadow: inset 0 0 calc(var(--h) * .022) calc(var(--h) * .012) #000, inset 0 calc(var(--h) * .012) calc(var(--h) * .02) #000; }
-  .tube { position: relative; z-index: 1; width: 100%; height: 100%; overflow: hidden; background: #000;
-    border-radius: calc(var(--h) * .052); box-shadow: 0 0 0 calc(var(--h) * .005) #000; }
-  .tube canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
-  .glass { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: radial-gradient(ellipse 58% 36% at 27% 9%, #ffffff12, transparent 70%), radial-gradient(ellipse 36% 26% at 88% 96%, #ffffff07, transparent 70%);
-    box-shadow: inset 0 0 calc(var(--h) * .03) #000e, inset 0 calc(var(--h) * .012) calc(var(--h) * .022) #0009; }
+    background: linear-gradient(110deg, #cedef525, transparent 15% 85%, #0005);
+    box-shadow: inset 0 0 1.1em .26em #000b, inset 0 .8em .95em #000c; }
+  .tube {
+    position: relative; z-index: 1; width: 100%; height: 100%; overflow: hidden; background: #000;
+    border-radius: 4em; box-shadow: 0 0 0 .24em #07080a, 0 0 .54em .14em #000;
+  }
+  .tube canvas, .lcd canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .glass {
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(ellipse 57% 41% at 68% 4%, #d1f5ff15, transparent 78%),
+      radial-gradient(ellipse 34% 36% at 20% 99%, #bcdcff08, transparent 85%);
+    box-shadow: inset 0 0 2.3em #000c, inset 0 1.25em 1.45em #0009;
+  }
+  .grille {
+    top: auto; bottom: 1.85em; height: 10.5em; overflow: hidden;
+    border-radius: 0 0 50% 50% / 0 0 2.4em 2.4em;
+    clip-path: inset(0 round 0 0 2em 2em);
+    background: var(--grain), linear-gradient(93deg, #363331, #242221 42%, #322f2d);
+    background-blend-mode: soft-light, normal;
+    box-shadow: inset 0 -.46em .46em #07090eb3, inset .35em 0 .7em #0009, inset -.25em 0 .35em #080b10a6, 0 .53em .45em #020309;
+  }
+  .grille::before {
+    inset: 0 .65em .55em;
+    background: radial-gradient(circle, #040304 25%, #080707 33%, transparent 46%) 0 0,
+      radial-gradient(circle, #fce9dc69 28%, transparent 48%) 0 .07em;
+    background-size: max(3px, .49em) max(3px, .49em);
+  }
+  .grille::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(#000 10%, #0006 36%, transparent 65%, #0006),
+      radial-gradient(ellipse 8% 93% at 15% 100%, #01030799 70%, transparent 84%),
+      radial-gradient(ellipse 8% 93% at 85% 100%, #01030799 70%, transparent 84%);
+  }
+  .controls {
+    position: absolute; display: flex; align-items: center; justify-content: center; gap: 1.2em;
+    left: 32%; right: 32%; bottom: 2.06em; height: 5.35em; z-index: 2;
+    border-radius: 1em 1em 40% 40% / 1em 1em .52em .52em;
+    background: var(--grain), linear-gradient(97deg, #282624, #1d1b1a 46%, #2c2928);
+    background-blend-mode: soft-light, normal;
+    box-shadow: 0 0 0 .22em #030303, 0 .28em .1em #6f6964, inset 0 .1em .16em #ffffff37, inset 0 -.48em .58em #0007;
+  }
+  .controls button { height: 100%; position: relative; min-width: 4.2em; display: grid; place-items: center; }
+  .controls span { font: 600 clamp(5px, 1.13em, 2em)/1 Arial,sans-serif; letter-spacing: .08em; color: #cac4bd; text-shadow: 0 1px 1px #0009; }
+  .controls i {
+    position: relative; display: grid; place-items: center; width: 2.75em; height: 2.75em; border-radius: 50%;
+    background: var(--grain), linear-gradient(145deg, #5a5652, #34312f 53%, #201e1d);
+    background-blend-mode: soft-light, normal;
+    box-shadow: 0 0 0 .19em #090b0d, 0 .28em .14em #fff6, inset .06em .15em .17em #fff6, inset -.12em -.22em .2em #0006, 0 .28em .5em #000;
+  }
+  .controls .channel, .controls .effect { display: flex; gap: 1em; padding: 0 .6em; }
+  .channel i { width: 5.25em; height: 2.28em; border-radius: 2em; }
+  .controls i::before, .controls .plus i::after { content: ''; position: absolute; width: 1.12em; height: .17em; background: #d7dbe0; }
+  .controls .plus i::after { transform: rotate(90deg); }
+  .channel i::before { width: 2.8em; height: .94em; background: repeating-linear-gradient(90deg, #151920 0 .12em, #aeb6c055 .13em .22em, transparent .23em .44em); }
+  .effect i { width: 3.5em; height: 3.5em; }
+  .effect i::before { width: 1.34em; height: .92em; border: .17em solid #e6e9ed; border-radius: .28em; background: none; }
+  .controls button:hover i { filter: brightness(1.24); }
+  .controls button:active i { transform: translateY(.12em); filter: brightness(.77); }
+  .led { width: .8em; height: .8em; border-radius: 50%; background: #531d18; box-shadow: 0 0 0 .14em #151517; }
+  [aria-pressed=true] .led { background: radial-gradient(circle at 40% 32%, #fff6c7, #ff4533 50%, #af1005); box-shadow: 0 0 0 .12em #290402, 0 0 1.1em .25em #ff311dbb; }
+  .legend { position: relative; display: none; margin-top: 1.2vh; font: clamp(10px, 1.3vh, 14px) ui-monospace, "DejaVu Sans Mono", monospace; color: #898894; letter-spacing: .05em; }
+  .legend b { color: #c0bfcb; font-weight: normal; }
+  @media (hover: hover) and (pointer: fine) and (min-height: 490px) { .legend { display: block; } }
 
-  .side { width: calc(var(--h) * .2); box-sizing: border-box; display: flex; flex-direction: column; align-items: center;
-    gap: calc(var(--h) * .03); padding: calc(var(--h) * .02) 0 calc(var(--h) * .005) calc(var(--h) * .04); }
-  .ctl { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .012); width: 100%; }
-  .dial { position: relative; width: 62%; aspect-ratio: 1; display: grid; place-items: center; }
-  .ctl.small .dial { width: 44%; }
-  .dial::before { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: .65;
-    background: repeating-conic-gradient(from -1.5deg, #9a948a 0 3deg, transparent 3deg 30deg);
-    -webkit-mask: radial-gradient(circle closest-side, transparent 85%, #000 87%); mask: radial-gradient(circle closest-side, transparent 85%, #000 87%); }
-  .knob { position: relative; width: 74%; aspect-ratio: 1; border-radius: 50%;
-    background: repeating-conic-gradient(#514d48 0 5deg, #1a1918 5deg 10deg);
-    box-shadow: 0 calc(var(--h) * .009) calc(var(--h) * .016) #000, 0 0 0 1px #0a0a0a; }
-  .knob::before { content: ''; position: absolute; inset: 13%; border-radius: 50%;
-    background: radial-gradient(circle at 36% 28%, #8b867f, #2a2826 72%); box-shadow: inset 0 1px 0 #ffffff55, 0 1px 3px #000; }
-  .knob i { position: absolute; inset: 0; transition: transform .22s cubic-bezier(.3, 1.5, .5, 1); }
-  .knob i::after { content: ''; position: absolute; left: 47%; top: 15%; width: 6%; height: 24%; background: #efe9de; border-radius: 2px; }
-  .ctl:focus-visible .knob { outline: 2px solid #efe9de; outline-offset: 4px; }
-  .ctl span { font: 600 max(6px, calc(var(--h) * .0125)) system-ui, sans-serif; letter-spacing: .24em; text-indent: .24em; color: #8d877e; }
-  .grille { flex: 1; width: 74%; border-radius: calc(var(--h) * .008); box-shadow: inset 0 0 calc(var(--h) * .012) #000, 0 1px 0 #ffffff12;
-    background: repeating-linear-gradient(#090909 0 calc(var(--h) * .006), #2f2d2a calc(var(--h) * .006) calc(var(--h) * .0075), #232220 calc(var(--h) * .0075) calc(var(--h) * .0135)); }
-  .plate { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * .016); }
-  .led { width: calc(var(--h) * .011); height: calc(var(--h) * .011); min-width: 5px; min-height: 5px; border-radius: 50%;
-    background: radial-gradient(circle at 40% 35%, #ffb0a0, #ff2a2a 55%, #8a0a0a); box-shadow: 0 0 calc(var(--h) * .014) #ff3a3a; }
+  @media (max-height: 575px), (max-width: 700px) {
+    .controls { left: 26%; right: 26%; }
+    .controls button { min-width: 7em; }
+    .controls button::after { content: ''; position: absolute; inset: -1.8em 0; }
+  }
 
-  .legend { display: none; margin-top: calc(var(--h, 60vh) * .075); font: 12px monospace; color: #6b6875; letter-spacing: .05em; }
-  .legend b { color: #a9a6b5; font-weight: normal; }
-  @media (hover: hover) and (pointer: fine) { .legend { display: block; } }
-
-  /* taller than wide (phones): the top half of a flip phone. --b is the body width, --sw/--sh the
-     screen size; the script sets all three so one screen dot covers a whole number of real dots. */
-  .phone { display: none; position: relative; width: var(--b, 90vw); flex-direction: column; align-items: center; flex: none; }
-  .lid { position: relative; width: 100%; box-sizing: border-box; padding: calc(var(--b) * .035) calc(var(--b) * .035) calc(var(--b) * .03);
-    border-radius: calc(var(--b) * .17) calc(var(--b) * .17) calc(var(--b) * .055) calc(var(--b) * .055);
-    background:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-      linear-gradient(96deg, #8d929b 0%, #d9dde3 9%, #eef0f3 20%, #b4b9c1 52%, #9499a2 86%, #6d727b 100%);
-    box-shadow: inset 0 2px 1px #ffffffcc, inset 0 calc(var(--b) * -.012) calc(var(--b) * .02) #0006, 0 calc(var(--b) * .03) calc(var(--b) * .09) #000; }
-  .face { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box;
-    padding: calc(var(--b) * .075) 0 calc(var(--b) * .012);
-    border-radius: calc(var(--b) * .137) calc(var(--b) * .137) calc(var(--b) * .03) calc(var(--b) * .03);
-    background: radial-gradient(ellipse 70% 22% at 30% 0, #ffffff1c, transparent 70%), linear-gradient(#17181c, #08080a 30%);
-    box-shadow: inset 0 0 0 1px #000, inset 0 2px 3px #ffffff18, 0 1px 0 #ffffff90; }
-  .ear { position: absolute; top: calc(var(--b) * .03); left: 39%; width: 22%; height: calc(var(--b) * .017); border-radius: 99px;
-    background: repeating-linear-gradient(90deg, #000 0 2px, #26272c 2px 4px); box-shadow: inset 0 1px 2px #000, 0 1px 0 #ffffff26; }
-  .lcd { position: relative; width: var(--sw, 80vw); height: var(--sh, 110vw); overflow: hidden; background: #000; border-radius: 2px;
-    box-shadow: 0 0 0 calc(var(--b) * .006) #000, 0 0 0 calc(var(--b) * .009) #2b2d33, 0 0 calc(var(--b) * .09) var(--glow, #1a1a2a); }
-  .lcd canvas { width: 100%; height: 100%; display: block; }
-  .lcd .glass { border-radius: 0; box-shadow: inset 0 0 calc(var(--b) * .012) #000a;
-    background: linear-gradient(118deg, #ffffff0d 0 22%, transparent 22.3% 100%), radial-gradient(ellipse 60% 30% at 80% 100%, #ffffff08, transparent 70%); }
-  .pbrand { --h: calc(var(--b) * 1.15); height: calc(var(--b) * .078); display: grid; place-items: center; }
-  .hinge { position: relative; z-index: 1; width: 74%; height: calc(var(--b) * .075); margin-top: calc(var(--b) * -.014);
-    border-radius: calc(var(--b) * .02);
-    background: linear-gradient(90deg, #0003 0 1.5%, transparent 3% 97%, #0003 98.5%), linear-gradient(#f3f5f7 0%, #c5c9d0 18%, #7c818a 52%, #4f535b 74%, #9da2aa 100%);
-    box-shadow: 0 calc(var(--b) * .008) calc(var(--b) * .014) #000a, inset 0 1px 0 #fff; }
-  .hinge::before, .hinge::after { content: ''; position: absolute; top: 0; bottom: 0; width: 15%; background: linear-gradient(#d2d6dc, #6a6f78 55%, #3c4047 80%, #7b8089);
-    box-shadow: 0 calc(var(--b) * .008) calc(var(--b) * .014) #000a; }
-  .hinge::before { right: 100%; margin-right: 1.5%; border-radius: calc(var(--b) * .03) 3px 3px calc(var(--b) * .03); }
-  .hinge::after { left: 100%; margin-left: 1.5%; border-radius: 3px calc(var(--b) * .03) calc(var(--b) * .03) 3px; }
-  .base { width: 100%; height: calc(var(--b) * .7); margin-top: calc(var(--b) * -.03); box-sizing: border-box; padding: calc(var(--b) * .075) calc(var(--b) * .07) 0;
-    border-radius: calc(var(--b) * .055) calc(var(--b) * .055) 0 0; display: flex; justify-content: space-between; align-items: flex-start;
-    background: linear-gradient(#0007, transparent 14%), linear-gradient(96deg, #7f848d 0%, #cfd3d9 9%, #e3e6ea 20%, #a9aeb6 52%, #8a8f98 86%, #62676f 100%);
-    box-shadow: inset 0 2px 1px #ffffff99; }
-  .key { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: calc(var(--b) * .012); width: calc(var(--b) * .2);
-    margin-top: calc(var(--b) * .03); font: 700 calc(var(--b) * .03) system-ui, sans-serif; letter-spacing: .16em; text-indent: .16em; color: #3d4148; }
-  .key i { display: block; width: 100%; height: calc(var(--b) * .085); border-radius: calc(var(--b) * .03) calc(var(--b) * .03) calc(var(--b) * .05) calc(var(--b) * .012);
-    background: linear-gradient(#fafbfc, #b3b8c0); box-shadow: 0 calc(var(--b) * .006) calc(var(--b) * .008) #0008, inset 0 1px 0 #fff, inset 0 -2px 3px #0003; }
-  .key.r i { border-radius: calc(var(--b) * .03) calc(var(--b) * .03) calc(var(--b) * .012) calc(var(--b) * .05); }
-  .key:active i, .pad button:active { filter: brightness(.82); transform: translateY(1px); }
-  .pad { position: relative; width: calc(var(--b) * .29); aspect-ratio: 1; border-radius: 50%;
-    background: radial-gradient(circle, #9ba0a8 0 36%, #f3f5f7 37% 40%, #c3c7ce 41% 100%);
-    box-shadow: 0 calc(var(--b) * .008) calc(var(--b) * .012) #0009, inset 0 1px 0 #fff, inset 0 -3px 5px #0003; }
-  .pad button { all: unset; cursor: pointer; position: absolute; width: 34%; height: 34%; display: grid; place-items: center;
-    font: calc(var(--b) * .034) system-ui, sans-serif; color: #3d4148; }
-  .pad .u { left: 33%; top: 0; } .pad .d { left: 33%; bottom: 0; } .pad .l { left: 0; top: 33%; } .pad .rt { right: 0; top: 33%; }
-  .pad .ok { left: 31%; top: 31%; width: 38%; height: 38%; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #fff, #b9bec6);
-    box-shadow: 0 1px 3px #0008, inset 0 1px 0 #fff; font: 700 calc(var(--b) * .03) system-ui, sans-serif; letter-spacing: .08em; }
+  /* On the handset one em is 1% of its width. The lid grows with the LCD. */
+  .phone {
+    --alloy: linear-gradient(94deg, #605e62, #a5a2a6 3%, #e7e4e3 15%, #c7c4c6 35%, #acaaaf 75%, #d4d2d1 94%, #656367);
+    --steel: conic-gradient(from -14deg, #8d8a86, #edece8 9%, #858483 19%, #b4afa8 26%, #f5f1e9 37%, #9e9b93 50%, #fcf9f0 63%, #95918a 77%, #cac7be 87%, #8d8a86);
+    display: none; position: relative; flex: none; align-items: center; flex-direction: column;
+    font-size: calc(var(--b, 96vw) / 100); width: 100em; color: #3f3e40;
+  }
+  .lid {
+    width: 100%; box-sizing: border-box; position: relative; padding: 15.2em 3.5em 1.7em;
+    border-radius: 48% 48% 7em 7em / 22em 22em 5em 5em;
+    background: var(--grain), linear-gradient(105deg, #635f61 5%, #fff 18%, #88878a 29%, #454448 65%, #dfddde 79%, #59585c 95%);
+    box-shadow: 0 .4em .4em #0008, inset .12em .14em .33em #fffe, inset -.35em -.3em .35em #000a, 0 2em 6em #000c;
+    z-index: 2;
+  }
+  .lid::before {
+    content: ''; position: absolute; inset: 1.42em 1.33em .8em; border-radius: inherit;
+    background: var(--grain), radial-gradient(ellipse 59% 16em at 34% 1%, #ffffff61, transparent),
+      linear-gradient(97deg, #939193, #cac7c8 22%, #aca9aa 57%, #c3c0c2 91%, #918f92);
+    box-shadow: 0 0 0 .2em #373639, inset 0 .3em .33em #fffe, inset 0 -1.4em 2em #423e4366;
+  }
+  .ear {
+    position: absolute; width: 41.6em; height: 8.8em; left: 29.2em; top: 4.25em; border-radius: 6em;
+    background: radial-gradient(circle, #211e20 19%, #605a59 30%, transparent 37%) 0 0 / 2.2em 2.2em,
+      radial-gradient(circle, #fffc 26%, transparent 42%) 0 .27em / 2.2em 2.2em;
+  }
+  .ear::before {
+    content: ''; position: absolute; inset: 2.95em 11.9em; border-radius: 2em;
+    background: linear-gradient(#565354, #e9e6e0 32%, #fff 48%, #a29f99 80%, #666263);
+    box-shadow: 0 0 0 .33em #322f30, 0 0 0 .9em #bcb9ba, inset .36em 0 .55em #1c1818, inset -.36em 0 .55em #1c1818;
+  }
+  .bumpers { position: absolute; display: flex; justify-content: space-between; top: 13.1em; left: 11em; right: 11em; }
+  .bumpers::before, .bumpers::after {
+    content: ''; width: 4.15em; height: 4.15em; border-radius: 50%;
+    background: var(--grain), linear-gradient(145deg, #b9b7b8, #666467);
+    box-shadow: 0 -.14em .18em .24em #3b3839, 0 .3em .22em .19em #fff9, inset .25em .35em .56em #fff5, inset -.22em -.17em .35em #0004;
+  }
+  .face {
+    position: relative; padding: 6.55em 0 2em; display: grid; justify-items: center;
+    border-radius: 36% 36% 8em 8em / 8em 8em 6em 6em;
+    background: linear-gradient(114deg, #403f40, #242526 40%, #333337 72%, #19191b);
+    box-shadow: 0 -.2em .28em .24em #393638, 0 .3em .23em .12em #fff9, inset 0 .3em 1em #0a090aa8;
+  }
+  .lcd {
+    position: relative; height: var(--sh); width: var(--sw); overflow: hidden; background: #111;
+    border-radius: 1em; box-shadow: 0 -.35em .2em .52em #141416, 0 .29em .23em .5em #515154, 0 0 2em #0006;
+  }
+  .lcd .glass {
+    box-shadow: inset 0 .35em 1.4em #000a;
+    background: linear-gradient(121deg, #fff1, #ffffff08 25%, transparent 25.2%), radial-gradient(ellipse 65% 18% at 80% 100%, #ffffff0c, transparent);
+  }
+  .pbrand { position: relative; height: 7.6em; display: grid; place-items: center; }
+  .pbrand .logo { width: 23em; height: 4.6em; transform: translateY(-.3em); }
+  .lid .lower { top: auto; bottom: 3.95em; left: 20em; right: 20em; }
+  .hinge {
+    position: relative; z-index: 3; width: 65em; height: 8.9em; margin-top: -2em; border-radius: 1em;
+    background: var(--grain), linear-gradient(90deg,#29262699,transparent 4% 95%,#36333488),
+      linear-gradient(#716d72, #f8f5ef 17%, #d7d4d6 34%, #95939a 60%, #55545b 83%, #83838a);
+    box-shadow: 0 .65em 1.1em #000d, 0 0 .26em .12em #2b2727;
+  }
+  .hinge::before, .hinge::after {
+    content: ''; position: absolute; top: -.34em; height: 10.3em; width: 15.3em;
+    background: var(--grain), linear-gradient(120deg, #fff8, transparent 36%),
+      linear-gradient(#5c5859, #dfdcde 23%, #a7a5aa 52%, #56555d 78%, #aaa8ae 94%);
+    box-shadow: inset -.6em -.4em 1em #28262d88, inset .25em .2em .32em #fffa, 0 .2em .7em #0009, 0 0 0 .22em #302f34;
+  }
+  .hinge::before { right: calc(100% + .73em); border-radius: 6em 1em 1em 2em; }
+  .hinge::after { left: calc(100% + .73em); border-radius: 1em 6em 2em 1em; }
+  .base {
+    position: relative; width: 100%; height: 75em; margin-top: -4.2em; box-sizing: border-box; padding: 7.65em 5.5em 0;
+    border-radius: 7em 7em 0 0; background: var(--grain), linear-gradient(#100d12 2%, transparent 19%), var(--alloy);
+    box-shadow: inset 1.2em 0 .56em #fff5, inset -1em 0 .6em #0005, 0 0 0 .28em #3e3e42;
+  }
+  .keys {
+    position: relative; display: flex; align-items: center; justify-content: space-between; height: 36em;
+    border-radius: 27% 27% 32% 32% / 52% 52% 48% 48%;
+    background: #3b383b;
+    box-shadow: 0 -.35em .45em #413f44, 0 .39em .32em .22em #fff9, 0 0 1.5em .16em #444248;
+  }
+  .key {
+    position: relative; width: 49.77%; height: 100%; display: flex; align-items: center;
+    border-radius: 54% 0 0 64% / 52% 0 0 48%; overflow: hidden;
+    background: var(--grain), radial-gradient(ellipse 65% 77% at var(--hub, 92%) 50%, #55545a 41%, transparent 78%),
+      linear-gradient(var(--light, 135deg), #aca9ad 9%, #f3efed 34%, #b5b2b5 63%, #f8f6f5 83%);
+    box-shadow: inset .26em .28em .44em #fffe, inset -.08em -.27em .56em #0007;
+  }
+  .key.r { --hub: 8%; --light: 225deg; justify-content: flex-end; border-radius: 0 54% 64% 0 / 0 52% 48% 0; }
+  .key.r::before { left: auto; right: -2%; transform: rotate(-8deg); }
+  .key.r span { color: #8b2922; }
+  .key span {
+    display: grid; justify-items: center; width: 55%; gap: 3.6em;
+    font: 700 3.67em/1 Arial, sans-serif; letter-spacing: .025em; color: #006452;
+    text-shadow: 0 .08em .04em #fffa;
+  }
+  .key span::before { content: ''; width: .62em; height: .62em; border-radius: 50%; background: #5f5d5d; box-shadow: 0 .09em .06em #fff9, inset 0 .1em .15em #0007; }
+  .key::before { content: ''; position: absolute; top: 42%; left: -2%; width: 66%; height: .28em; background: #504c50; box-shadow: 0 .27em .15em #fff9; transform: rotate(8deg); }
+  .key[aria-pressed=false] span { color: #555; }
+  .key:focus-visible { outline-color: #154eab; outline-offset: -.85em; }
+  .pad {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    width: 34.8em; height: 34.8em; border-radius: 50%;
+    background: var(--steel);
+    box-shadow: 0 0 0 .42em #0a3e5a, 0 0 0 1.25em #1373a8, 0 0 0 1.72em #192932, 0 1em 1.6em 1.32em #13111a9c, inset 0 .42em .54em #fff, inset 0 -.35em .55em #18141899;
+  }
+  .pad::before {
+    content: ''; position: absolute; inset: 22%; border-radius: inherit;
+    background: conic-gradient(#57534f,#c6bfb4 12%,#676663 23%,#dfdcd3 33%,#817d78 54%,#44413e 71%,#c5c2b9 88%,#57534f);
+    box-shadow: inset 0 .46em .62em #0007, 0 .24em .25em #fff9;
+  }
+  .pad button { position: absolute; width: 36%; height: 34%; display: grid; place-items: center; border-radius: 50%; }
+  .pad button:not(.ok)::before { content: ''; transform: translateY(-1em); border: 1.23em solid transparent; border-top: 0; border-bottom: 1.74em solid #494742; filter: drop-shadow(0 .24em .1em #fff9); }
+  .pad .u { left: 32%; top: 0; }
+  .pad .d { left: 32%; bottom: 0; transform: rotate(180deg); }
+  .pad .l { left: -1%; top: 33%; transform: rotate(-90deg); }
+  .pad .rt { right: -1%; top: 33%; transform: rotate(90deg); }
+  .pad .ok {
+    inset: 30%; width: 40%; height: 40%; color: white;
+    background: radial-gradient(ellipse 64% 33% at 47% 15%, #c8edff90, transparent), linear-gradient(#2476ac, #194884 66%, #367db5);
+    box-shadow: inset 0 .29em .46em #a3d4ff, inset 0 -.37em .67em #0a2452, 0 .25em .48em #0008, 0 0 0 .33em #18395a;
+  }
+  .ok span { font: bold 3.33em Arial, sans-serif; color: #eaf7ff; text-shadow: 0 .16em .15em #173456; }
+  .key:active, .pad button:active { filter: brightness(.8); }
+  /* Leave more of a short viewport for the display. */
+  .compact .lid { padding-top: 12.6em; border-top-left-radius: 48% 19em; border-top-right-radius: 48% 19em; }
+  .compact .ear { top: 3em; transform: scale(.84); }
+  .compact .bumpers:not(.lower) { top: 11em; }
+  .compact .face { padding-top: 5.7em; }
+  .compact .keys { font-size: .88em; }
+  .compact .base { padding-top: 6.85em; }
   @media (max-aspect-ratio: 1/1) {
-    .room { justify-content: flex-start; padding-top: calc(var(--b, 90vw) * .03); box-sizing: border-box; }
+    .room { justify-content: flex-start; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
     .tv, .legend { display: none; }
-    .phone { display: flex; }
+    .phone { display: flex; margin-top: 1.55em; }
   }
 </style>
 </head>
 <body>
 <div class="room" id="room">
+  <!-- One cast badge for both sets. Keep the lettering independent of the screen fonts. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="chrome" x2="0" y2="1">
+        <stop stop-color="#fff"/><stop offset=".38" stop-color="#e8e4e0"/>
+        <stop offset=".55" stop-color="#a39e9d"/><stop offset=".62" stop-color="#c9c6c2"/><stop offset="1" stop-color="#fff"/>
+      </linearGradient>
+      <path id="letters" fill-rule="evenodd" d="
+        M2 12H15V16Q19 11 25 11C35 11 35 22 28 22C23 22 22 18 24 16Q16 15 16 24V29H22V32H2V29H6V15H2Z
+        M63 23H42C42 32 53 32 58 26H63C60 36 32 36 32 22C32 8 63 7 63 23ZM42 20H53C53 12 42 12 42 20Z
+        M67 18C63 10 93 7 93 18V27Q93 30 97 28V31Q89 35 84 31C62 40 57 21 75 21L83 20V17Q83 13 74 15C79 20 69 23 67 18ZM83 23C69 23 73 34 83 28Z
+        M96 3H110V29H114V32H96V29H100V6H96Z
+        M116 12H130V29H134V32H116V29H120V15H116ZM119 6A5.6 3.7 0 1 0 130.2 6A5.6 3.7 0 1 0 119 6Z
+        M134 3H170V14H166Q165 7 160 7H157V28H163V32H141V28H147V7H144Q139 7 138 14H134Z
+        M172 3H193V7H188L197 23L206 7H201V3H216V7H212L198 32H191L176 7H172Z"/>
+      <g id="badge" stroke-linejoin="round">
+        <use href="#letters" stroke="#121115" stroke-width="3"/>
+        <use href="#letters" fill="url(#chrome)" stroke="#fff" stroke-width=".36"/>
+      </g>
+    </defs>
+  </svg>
   <div class="tv">
-    <div class="front">
+    <div class="plinth"></div>
+    <div class="cabinet">
+      <div class="stereo"><span>Stereo</span></div>
       <div class="bezel">
         <canvas id="amb" width="16" height="12"></canvas>
         <div class="tube" id="tube"><canvas id="gl"></canvas><div class="glass"></div></div>
       </div>
-      <div class="chin"><span class="logo">realiTV</span></div>
+      <svg class="logo" viewBox="0 0 218 36" role="img" aria-label="realiTV"><use href="#badge"/></svg>
     </div>
-    <div class="side">
-      <button class="ctl" id="knob" data-act="seed" aria-label="New seed"><div class="dial"><div class="knob"><i></i></div></div><span>CHANNEL</span></button>
-      <button class="ctl small" id="knob2" data-act="fx" aria-label="Tube effect on or off"><div class="dial"><div class="knob"><i></i></div></div><span>TUBE</span></button>
-      <div class="grille"></div>
-      <div class="plate"><div class="led"></div></div>
+    <div class="grille"></div>
+    <div class="controls">
+      <button data-act="prev" aria-label="Previous seed"><i></i></button>
+      <button class="channel" data-act="seed" aria-label="New seed"><span>CHANNEL</span><i></i></button>
+      <button class="plus" data-act="next" aria-label="Next seed"><i></i></button>
+      <button class="effect" data-act="fx" aria-label="Tube effect" aria-pressed="true"><span>TUBE</span><i></i><b class="led"></b></button>
     </div>
   </div>
   <div class="phone" id="phone">
-    <div class="lid"><div class="face">
+    <div class="lid">
       <div class="ear"></div>
-      <div class="lcd" id="lcd"><div class="glass"></div></div>
-      <div class="pbrand"><span class="logo">realiTV</span></div>
-    </div></div>
+      <div class="bumpers"></div>
+      <div class="face">
+        <div class="lcd" id="lcd"><div class="glass"></div></div>
+      </div>
+      <div class="pbrand"><svg class="logo" viewBox="0 0 218 36" role="img" aria-label="realiTV"><use href="#badge"/></svg></div>
+      <div class="bumpers lower"></div>
+    </div>
     <div class="hinge"></div>
     <div class="base">
-      <button class="key" data-act="seed" aria-label="New seed"><i></i>SEED</button>
-      <div class="pad">
-        <button class="u" data-act="up" aria-label="Menu up">▲</button><button class="d" data-act="down" aria-label="Menu down">▼</button>
-        <button class="l" data-act="prev" aria-label="Previous seed">◀</button><button class="rt" data-act="next" aria-label="Next seed">▶</button>
-        <button class="ok" data-act="down" aria-label="Next menu item">OK</button>
+      <div class="keys">
+        <button class="key" data-act="seed" aria-label="New seed"><span>SEED</span></button>
+        <button class="key r" data-act="fx" aria-label="LCD effect" aria-pressed="true"><span>LCD</span></button>
+        <div class="pad">
+          <button class="u" data-act="up" aria-label="Menu up"></button>
+          <button class="d" data-act="down" aria-label="Menu down"></button>
+          <button class="l" data-act="prev" aria-label="Previous seed"></button>
+          <button class="rt" data-act="next" aria-label="Next seed"></button>
+          <button class="ok" data-act="down" aria-label="Next menu item"><span>OK</span></button>
+        </div>
       </div>
-      <button class="key r" data-act="fx" aria-label="Screen effect on or off"><i></i>LCD</button>
     </div>
   </div>
   <div class="legend"><b>R</b> new seed &nbsp; <b>← →</b> step seed &nbsp; <b>C</b> tube on/off &nbsp; <b>↑ ↓</b> / click: menu</div>
@@ -178,18 +357,23 @@ const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; 
 const scr = mk(4, 4);
 const s = scr.getContext('2d', { willReadFrequently: true });
 const amb = document.getElementById('amb'), actx = amb.getContext('2d', { willReadFrequently: true });
+const room = document.getElementById('room');
 const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-/* pick the phone's screen: the biggest dots that still leave room for the layout */
+/* Reserve the lid, hinge and pad (81em plus clearance). Prefer a whole number of
+   display pixels per LCD dot, but don't shrink the screen to a postage stamp at low DPR. */
 function fitPhone() {
-  const d = window.devicePixelRatio || 1, vw = window.innerWidth, vh = window.innerHeight;
-  const B = Math.min(vw * .97, vh * .62), aw = B * .86 * d, ah = (vh - B * .63) * d;
-  let k = 1, w = 216, h = 288;
-  for (let kk = Math.floor(aw / 192); kk >= 1; kk--) {
-    const ww = Math.min(240, Math.floor(aw / kk)), hh = Math.min(Math.floor(ah / kk), Math.round(ww * 1.45));
-    if (ww >= 192 && hh >= 264) { k = kk; w = ww; h = hh; break; }
-  }
-  const st = document.getElementById('phone').style;
+  const d = window.devicePixelRatio || 1, css = getComputedStyle(room);
+  const vh = room.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+  const phone = document.getElementById('phone'), compact = vh < room.clientWidth * 1.9;
+  phone.classList.toggle('compact', compact);
+  const trim = compact ? .76 : .846;
+  const B = Math.min(room.clientWidth * .97, vh / (trim + 1.08));
+  const aw = B * .875 * d, ah = (vh - B * trim) * d;
+  const pitch = Math.min(aw / 192, ah / 264);
+  const k = Math.floor(pitch) >= pitch * .84 ? Math.floor(pitch) : pitch;
+  const w = Math.floor(aw / k + .0001), h = Math.min(Math.floor(ah / k + .0001), Math.round(w * 2.1));
+  const st = phone.style;
   st.setProperty('--b', B + 'px'); st.setProperty('--sw', k * w / d + 'px'); st.setProperty('--sh', k * h / d + 'px');
   return { k, w, h };
 }
@@ -423,15 +607,18 @@ function build(seed) {
   o.title = makeTitle(pick(['SEBSCR.IM', 'sebscr.im', 'SEBSCR.IM']), pick(['Michroma', '"Metal Mania"', 'Bungee', '"Times New Roman"']), R, ri, pick, P, port ? W - 18 : 262);
   o.titleAlign = pick(['l', 'c', 'r']); o.titleY = (o.tickTop ? 18 : 7) + ri(6); o.titleBob = pick([0, 0, 1.5, 2.5]);
   const pw = Math.min(178 + ri(14), W - 14), ph = 118 + ri(12), pxr = ri(8), pyr = ri(8);
+  // Spread the artwork down a taller lid without drawing any extra random numbers.
+  const spare = port ? Math.max(0, H - 264) : 0;
+  o.titleY += Math.round(spare * .14);
   o.panel = port
-    ? { w: pw, h: ph, x: Math.round((W - pw) / 2) + (o.mirror ? -1 : 1) * (pxr >> 2), y: o.titleY + o.title.hh + 13 + (pyr >> 1) }
+    ? { w: pw, h: ph, x: Math.round((W - pw) / 2) + (o.mirror ? -1 : 1) * (pxr >> 2), y: o.titleY + o.title.hh + 13 + (pyr >> 1) + Math.round(spare * .18) }
     : { w: pw, h: ph, x: o.mirror ? 10 + pxr : W - pw - 10 - pxr, y: (o.tickTop ? 70 : 62) + pyr };
   const pb = o.panel.y + ph;
   o.border = pick(['bevel', 'neon', 'double', 'hazard', 'ramp']);
   const stip = pick(['checker', 'lines', 'solid', 'checker']);
   if (stip === 'solid') o.fill = P.ramp[0]; else { const pc = mk(2, 2), px = pc.getContext('2d'); px.fillStyle = DARK; if (stip === 'checker') { px.fillRect(0, 0, 1, 1); px.fillRect(1, 1, 1, 1); } else px.fillRect(0, 0, 1, 2); o.fill = s.createPattern(pc, 'repeat'); }
   o.vtext = ch(.4); const mr = ri(14);
-  o.menuX = o.mirror ? o.panel.x + pw + 18 : 20 + (o.vtext ? 12 : 0); o.menuY = port ? pb + 15 : o.panel.y + 12 + mr;
+  o.menuX = o.mirror ? o.panel.x + pw + 18 : 20 + (o.vtext ? 12 : 0); o.menuY = port ? pb + 15 + Math.round(spare * .2) : o.panel.y + 12 + mr;
   if (port) o.vtext = false;
   o.hudY = o.tickTop ? H - 22 : H - 31;
   o.cursor = pick(['>', '*', '#', '+', '~']);
@@ -446,14 +633,19 @@ function build(seed) {
   const s1 = ri(60), s2 = ri(34), s3 = ri(50), s4 = ri(20);
   /* the last two spots are loose ones (third entry): they must stay clear of the corner readout */
   const spots = shuffle(port
-    ? [[o.panel.x - 8, o.panel.y - 16], [o.panel.x + pw - 16, pb - 10, 2], [o.panel.x + pw - 15, o.panel.y - 9], [o.panel.x - 11, pb - 10, 2], [6 + s1 * 1.3, pb + 30 + (s2 >> 2), 1], [W / 2 - 8 + s3 * 1.4, pb + 31 + (s4 >> 1), 1]]
+    ? [[o.panel.x - 8, o.panel.y - 16], [o.panel.x + pw - 16, pb - 10, 2], [o.panel.x + pw - 15, o.panel.y - 9], [o.panel.x - 11, pb - 10, 2], [6 + s1 * 1.3, o.menuY + 15 + (s2 >> 2), 1], [W / 2 - 8 + s3 * 1.4, o.menuY + 16 + (s4 >> 1), 1]]
     : [[o.panel.x - 12, o.panel.y - 18], [o.panel.x + pw - 16, pb - 12], [o.panel.x + pw - 14, o.panel.y - 10], [o.panel.x - 6, pb - 14], [freeX + s1, 156 + Math.round(s2 * .6), 1], [freeX + 20 + s3, 158 + s4, 1]], R);
   o.pins = []; const np = 2 + ri(3);
   for (let i = 0; i < np; i++) { const k = ri(5); const c = k === 0 ? pinHazard(P) : k === 1 ? pinStar(R, ri, pick, P) : k === 2 ? pinBadge(R, ri, pick, P) : k === 3 ? pinOrb(R, P) : pinSmiley(P);
     let x = Math.max(1, Math.min(spots[i][0], W - c.width - 2)), y = spots[i][1]; if (spots[i][2] === 1) y = Math.min(y, o.hudY - c.height - 3); else if (spots[i][2]) y = pb + 11 - c.height;
+    if (spots[i][2] !== 1 && x < o.panel.x + pw / 2) {
+      // Let the stickers hang off the left edge instead of covering the first letters.
+      y = y < o.panel.y ? o.panel.y - c.height + 2 : pb;
+      if (port) y = Math.min(y, o.menuY - c.height - 3);
+    }
     o.pins.push({ c, x, y, bob: ch(.4) ? R() * 6 : -1 }); }
   o.binary = ch(.35) ? { x: o.mirror ? W - 86 - ri(10) : 12 + ri(10), y: 150 + ri(20), rows: 3 + ri(3), pool: Array.from({ length: 10 }, () => Array.from({ length: 12 }, () => R() < .5 ? '0' : '1').join(' ')) } : null;
-  if (port && o.binary) { o.binary.y = pb + 32; o.binary.rows = Math.min(o.binary.rows, 3); }
+  if (port && o.binary) { o.binary.y = o.menuY + 17; o.binary.rows = Math.min(o.binary.rows, 3); }
   o.fx = pick(['none', 'tear', 'vhs', 'ghost', 'roll', 'none']);
   if (S && !calm) jumpAt = clock + 260;
   S = o; sel = 0; hover = -1; staticUntil = clock + 260;
@@ -622,7 +814,7 @@ void main(){
   col *= 1.0 - 0.22 * dot(c, c) * 0.5;
   float e = length(max(q - 0.93, 0.0)) - 0.07; col *= smoothstep(0.0, -0.02, e) * step(q.x, 1.0) * step(q.y, 1.0);
   col *= uGain;
-  col += vec3(0.012) * (v.y) + (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.015;
+  col += vec3(0.006, 0.007, 0.008) * v.y + (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.005;
   gl_FragColor = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
 }`;
 let pSig, pBlur, pOut, tSrc, sigT = [], blH, bl, cur = 0;
@@ -659,8 +851,11 @@ const view = gl ? glc : scr;
 let boxW = 0, boxH = 0;
 if (gl && window.ResizeObserver) {
   const ro = new ResizeObserver(es => { const e = es[0], d = window.devicePixelRatio || 1;
-    if (e.devicePixelContentBoxSize) { boxW = e.devicePixelContentBoxSize[0].inlineSize; boxH = e.devicePixelContentBoxSize[0].blockSize; }
-    else { boxW = Math.round(e.contentRect.width * d); boxH = Math.round(e.contentRect.height * d); } });
+    const box = e.devicePixelContentBoxSize?.[0];
+    const width = e.contentRect.width * d, height = e.contentRect.height * d;
+    boxW = box && Math.abs(box.inlineSize - width) <= 1 ? box.inlineSize : Math.round(width);
+    boxH = box && Math.abs(box.blockSize - height) <= 1 ? box.blockSize : Math.round(height);
+  });
   try { ro.observe(glc, { box: 'device-pixel-content-box' }); } catch (e) { ro.observe(glc); }
 }
 const bind = (unit, tex) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); };
@@ -668,7 +863,11 @@ const pass = (prog, tgt, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, tgt ? tgt
 const curv = () => (W > H ? [5.5, 4.2] : [4.2, 5.5]);
 const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
 function render(now, t, dt) {
-  const d = window.devicePixelRatio || 1, cw = boxW || Math.round(glc.clientWidth * d), chh = boxH || Math.round(glc.clientHeight * d);
+  // Some browsers report CSS pixels for the device box. A mismatched LCD backing
+  // store would crop the picture because the shader addresses physical dots.
+  const d = window.devicePixelRatio || 1;
+  const cw = S.port ? Math.round(W * lcdK) : boxW || Math.round(glc.clientWidth * d);
+  const chh = S.port ? Math.round(H * lcdK) : boxH || Math.round(glc.clientHeight * d);
   if (!cw || !chh) return;
   if (glc.width !== cw || glc.height !== chh) { glc.width = cw; glc.height = chh; }
   bind(0, tSrc); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scr);
@@ -688,7 +887,9 @@ function render(now, t, dt) {
   let sx = 1, sy = 1, gain = 1; const bt = now - bootAt;
   if (!calm && bt < 700) { if (mode === 2) gain = ease(bt / 500); else { sx = ease((bt - 80) / 170); sy = .006 + .994 * ease((bt - 250) / 330); gain = bt < 80 ? 0 : 1 + 2.2 * (1 - ease((bt - 250) / 450)); } }
   const jt = (now - jumpAt) / 240, jump = mode === 1 && jt > 0 && jt < 1 ? .22 * (1 - jt) * (1 - jt) : 0;
-  const K = lcdK, gr = K >= 4 ? .42 : K === 3 ? .55 : K === 2 ? .78 : 1, lit = (K - 1) * (K - 1) / (K * K);
+  // At a fractional scale, a one-pixel line between dots would shimmer.
+  const K = lcdK, gr = !Number.isInteger(K) ? 1 : K >= 4 ? .42 : K === 3 ? .55 : K === 2 ? .78 : 1;
+  const lit = (K - 1) * (K - 1) / (K * K);
   const ppl = chh / H, cv = curv();
   pass(pOut, null, cw, chh); bind(0, a.tex); bind(1, bl.tex); bind(2, tSrc);
   gl.uniform1i(pOut.u('uSig'), 0); gl.uniform1i(pOut.u('uBloom'), 1); gl.uniform1i(pOut.u('uSrc'), 2);
@@ -706,7 +907,7 @@ function render(now, t, dt) {
    #amb is the picture at a quarter size, each dot the true average of the 4x4 picture dots under
    it (the browser's own shrinking skips dots, which made the light jump as text scrolled by).
    CSS blurs it into the reflection. */
-const room = document.getElementById('room'); let glow = [26, 26, 42], ambCell = null, ambSum, ambCnt, ambCur, ambImg;
+let glow = [26, 26, 42], ambCell = null, ambSum, ambCnt, ambCur, ambImg;
 function ambient() {
   if (S.port && frameN % 6) return; /* the phone has no reflection, only the wall glow */
   const aw = amb.width, ah = amb.height, n = aw * ah, src = s.getImageData(0, 0, W, H).data;
@@ -752,11 +953,13 @@ let sw = null;
 view.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 view.addEventListener('touchend', e => { if (!sw || !S) return; const c = e.changedTouches[0], dx = c.clientX - sw[0], dy = c.clientY - sw[1]; sw = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 2) build(dx < 0 ? S.seed + 1 : Math.max(0, S.seed - 1)); }, { passive: true });
-let knobRot = 0;
-const turn = (id, deg) => { document.querySelector('#' + id + ' i').style.transform = `rotate(${deg}deg)`; };
+const effects = document.querySelectorAll('[data-act="fx"]');
 const ACT = {
-  seed() { knobRot += 30; turn('knob', knobRot); build(Math.floor(Math.random() * 100000)); },
-  fx() { crtOn = crtOn ? 0 : 1; turn('knob2', crtOn ? 0 : 90); },
+  seed() { build(Math.floor(Math.random() * 100000)); },
+  fx() {
+    crtOn = 1 - crtOn;
+    for (const button of effects) button.setAttribute('aria-pressed', String(!!crtOn));
+  },
   next() { build(S.seed + 1); }, prev() { build(Math.max(0, S.seed - 1)); },
   down() { sel = (sel + 1) % SECTIONS.length; }, up() { sel = (sel + SECTIONS.length - 1) % SECTIONS.length; },
 };
