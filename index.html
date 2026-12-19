@@ -197,12 +197,15 @@ function setDims(w, h) {
   if (w === W && h === H) return;
   W = w; H = h; scr.width = w; scr.height = h; s.imageSmoothingEnabled = false;
   bgImg = s.createImageData(w, h); bg32 = new Uint32Array(bgImg.data.buffer);
-  amb.width = w > h ? 16 : 12; amb.height = w > h ? 12 : 16; actx.imageSmoothingQuality = 'high';
+  amb.width = Math.round(w / 4); amb.height = Math.round(h / 4); ambCell = null;
   if (gl) glTargets();
 }
 
 /* ---------- small utils ---------- */
 function mulberry32(a) { const f = function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; f.get = () => a; f.set = v => { a = v; }; return f; }
+/* shuffle in place. (Sorting with a random comparison asks a different number of questions in
+   each browser, so the same seed gave different screens in Firefox and Chrome.) */
+function shuffle(a, R) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function hex(h) { h = h.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join(''); const n = parseInt(h, 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
 function tohex(r, g, b) { return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join(''); }
 function u32(c) { const [r, g, b] = hex(c); return (255 << 24 | b << 16 | g << 8 | r) >>> 0; }
@@ -340,7 +343,7 @@ function makeTitle(str, fam, R, ri, pick, P, maxW) {
   const out = new Uint32Array(w * h);
   const exc = [u32(P.ramp[1]), u32(P.ramp[0])];
   for (let k = ex; k >= 1; k--) for (let y = 0; y < h - k; y++) for (let xx = 0; xx < w - k; xx++) if (dist[y * w + xx] <= rings) out[(y + k) * w + xx + k] = exc[k & 1];
-  const rc = [P.hi, P.hot, '#ffffff', P.ramp[3]].sort(() => R() - .5).slice(0, rings).map(u32); rc[rings - 1] = u32(DARK);
+  const rc = shuffle([P.hi, P.hot, '#ffffff', P.ramp[3]], R).slice(0, rings).map(u32); rc[rings - 1] = u32(DARK);
   const fills = {
     chrome: ['#ffffff', mixc(P.hi, '#ffffff', .5), P.ramp[2], '#0a0a18', P.ramp[1], P.ramp[3], '#ffffff'],
     fire: ['#ffffff', '#ffe14a', '#ff8a1a', '#d01010', '#600000'],
@@ -365,7 +368,7 @@ function makeCreature(R, ri, pick, P) {
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = er + dy, xx = ex + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < hw && !g[yy][xx]) g[yy][xx] = 1; }
   g[er][ex] = 2;
   const g2 = g.map(r => r.slice()); for (let y = h - 2; y < h; y++) for (let x = 0; x < hw; x++) g2[y][x] = R() < dens ? 1 : 0;
-  const cols = [P.hi, P.hot, P.ramp[3], P.ink].sort(() => R() - .5);
+  const cols = shuffle([P.hi, P.hot, P.ramp[3], P.ink], R);
   const body = hex(cols[0]), body2 = hex(cols[1]);
   const render = (G, blink) => {
     const c = mk(w + 2, h + 2), x = c.getContext('2d'), id = x.createImageData(w + 2, h + 2), d = id.data;
@@ -434,7 +437,7 @@ function build(seed) {
   o.cursor = pick(['>', '*', '#', '+', '~']);
   o.tickY = o.tickTop ? 0 : H - 13; o.tickSp = (18 + R() * 40) * (ch(.2) ? -1 : 1);
   o.tickInv = ch(.4);
-  const msgs = TICKS.slice().sort(() => R() - .5).slice(0, 4); msgs.splice(1, 0, 'NOW SHOWING SEED ' + seed);
+  const msgs = shuffle(TICKS.slice(), R).slice(0, 4); msgs.splice(1, 0, 'NOW SHOWING SEED ' + seed);
   o.tickStr = msgs.join(pick(['  ***  ', '  +++  ', '  ///  ', '  <>  '])) + pick(['  ***  ', '  +++  ']);
   o.hud = pick(['hp', 'visitor', 'clock', 'rec', 'none']); o.visitor = String(ri(999999)).padStart(6, '0');
   o.creatures = []; const nc = 1 + ri(3);
@@ -442,9 +445,9 @@ function build(seed) {
   const freeX = o.mirror ? o.panel.x + pw + 12 : 14;
   const s1 = ri(60), s2 = ri(34), s3 = ri(50), s4 = ri(20);
   /* the last two spots are loose ones (third entry): they must stay clear of the corner readout */
-  const spots = (port
+  const spots = shuffle(port
     ? [[o.panel.x - 8, o.panel.y - 16], [o.panel.x + pw - 16, pb - 10, 2], [o.panel.x + pw - 15, o.panel.y - 9], [o.panel.x - 11, pb - 10, 2], [6 + s1 * 1.3, pb + 30 + (s2 >> 2), 1], [W / 2 - 8 + s3 * 1.4, pb + 31 + (s4 >> 1), 1]]
-    : [[o.panel.x - 12, o.panel.y - 18], [o.panel.x + pw - 16, pb - 12], [o.panel.x + pw - 14, o.panel.y - 10], [o.panel.x - 6, pb - 14], [freeX + s1, 156 + Math.round(s2 * .6), 1], [freeX + 20 + s3, 158 + s4, 1]]).sort(() => R() - .5);
+    : [[o.panel.x - 12, o.panel.y - 18], [o.panel.x + pw - 16, pb - 12], [o.panel.x + pw - 14, o.panel.y - 10], [o.panel.x - 6, pb - 14], [freeX + s1, 156 + Math.round(s2 * .6), 1], [freeX + 20 + s3, 158 + s4, 1]], R);
   o.pins = []; const np = 2 + ri(3);
   for (let i = 0; i < np; i++) { const k = ri(5); const c = k === 0 ? pinHazard(P) : k === 1 ? pinStar(R, ri, pick, P) : k === 2 ? pinBadge(R, ri, pick, P) : k === 3 ? pinOrb(R, P) : pinSmiley(P);
     let x = Math.max(1, Math.min(spots[i][0], W - c.width - 2)), y = spots[i][1]; if (spots[i][2] === 1) y = Math.min(y, o.hudY - c.height - 3); else if (spots[i][2]) y = pb + 11 - c.height;
@@ -699,14 +702,28 @@ function render(now, t, dt) {
   cur ^= 1;
 }
 
-/* the picture lights the black frame around the tube and the wall behind the set */
-const room = document.getElementById('room'); let glow = [26, 26, 42];
+/* the picture lights the black frame around the tube and the wall behind the set.
+   #amb is the picture at a quarter size, each dot the true average of the 4x4 picture dots under
+   it (the browser's own shrinking skips dots, which made the light jump as text scrolled by).
+   CSS blurs it into the reflection. */
+const room = document.getElementById('room'); let glow = [26, 26, 42], ambCell = null, ambSum, ambCnt, ambCur, ambImg;
 function ambient() {
-  actx.drawImage(scr, 0, 0, amb.width, amb.height);
+  if (S.port && frameN % 6) return; /* the phone has no reflection, only the wall glow */
+  const aw = amb.width, ah = amb.height, n = aw * ah, src = s.getImageData(0, 0, W, H).data;
+  if (!ambCell) {
+    ambCell = new Uint16Array(W * H); ambCnt = new Float32Array(n); ambSum = new Float32Array(n * 3); ambCur = new Float32Array(n * 3); ambImg = actx.createImageData(aw, ah);
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const c = Math.min(ah - 1, (y * ah / H) | 0) * aw + Math.min(aw - 1, (x * aw / W) | 0); ambCell[i] = c; ambCnt[c]++; }
+  }
+  ambSum.fill(0);
+  for (let i = 0, o = 0; i < ambCell.length; i++, o += 4) { const c = ambCell[i] * 3; ambSum[c] += src[o]; ambSum[c + 1] += src[o + 1]; ambSum[c + 2] += src[o + 2]; }
+  const d = ambImg.data, ease = S.port ? 1 : .6; let r = 0, g = 0, b = 0;
+  for (let c = 0, k = 0, o = 0; c < n; c++, k += 3, o += 4) {
+    for (let j = 0; j < 3; j++) { ambCur[k + j] += (ambSum[k + j] / ambCnt[c] - ambCur[k + j]) * ease; d[o + j] = ambCur[k + j]; }
+    d[o + 3] = 255; r += ambCur[k]; g += ambCur[k + 1]; b += ambCur[k + 2];
+  }
+  actx.putImageData(ambImg, 0, 0);
   if (frameN % 6) return;
-  const d = actx.getImageData(0, 0, amb.width, amb.height).data; let r = 0, g = 0, b = 0;
-  for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
-  const n = d.length / 4, to = [7 + r / n * .5, 6 + g / n * .5, 10 + b / n * .5];
+  const to = [7 + r / n * .5, 6 + g / n * .5, 10 + b / n * .5];
   glow = glow.map((v, i) => v + (to[i] - v) * .35);
   room.style.setProperty('--glow', `rgb(${glow.map(Math.round).join(',')})`);
 }
@@ -719,7 +736,7 @@ function frame(now) {
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
   if (now < staticUntil) drawStatic(); else drawScreen(t, frameN);
   drawOSD();
-  if (frameN % 3 === 0) ambient();
+  ambient();
   if (gl) render(now, t, dt);
 }
 function toScreen(e) {
