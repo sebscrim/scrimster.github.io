@@ -448,7 +448,7 @@ prepareMusic();
 
 /* ---------- sound effects, made on the spot (nothing to download) ----------
    TV: plastic clack on buttons, static burst on a channel change, switch-on thunk,
-   then a faint tube hum and high whine for as long as the page is open.
+   then a faint mains buzz and high whine for as long as the page is open.
    Phone: key beeps, a digital chirp on a new seed, a two-note power-on.
    They go through the music's audio context, so the mute button silences them too. */
 const sfx = (() => {
@@ -488,7 +488,11 @@ const sfx = (() => {
   function bed() { /* the tube's hum and whine, TV only */
     if (tvBed) return;
     tvBed = context.createGain(); tvBed.gain.value = 0; tvBed.connect(out);
-    for (const [hz, lv] of [[60, .05], [120, .025], [180, .008]]) { const g = context.createGain(); g.gain.value = lv; g.connect(tvBed); tone('sine', hz, g, 1e6); }
+    /* mains buzz: a raw 60 Hz sawtooth (rich in harmonics) plus a 120 Hz edge, shaved of its harsh top */
+    const lp = context.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = .8;
+    const hp = context.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 90;
+    const buzz = context.createGain(); buzz.gain.value = .022; lp.connect(hp).connect(buzz).connect(tvBed);
+    tone('sawtooth', 60, lp, 1e6); const g2 = context.createGain(); g2.gain.value = .35; g2.connect(lp); tone('square', 120, g2, 1e6);
     const w = context.createGain(); w.gain.value = .006; w.connect(tvBed); tone('sine', 15734, w, 1e6);
     const follow = () => tvBed.gain.setTargetAtTime(tv() ? 1 : 0, context.currentTime, .3);
     follow(); tall.addEventListener('change', follow);
