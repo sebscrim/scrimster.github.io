@@ -91,13 +91,13 @@
     top: auto; bottom: 1.85em; height: 10.5em; overflow: hidden;
     border-radius: 0 0 50% 50% / 0 0 2.4em 2.4em;
     clip-path: inset(0 round 0 0 2em 2em);
-    background: var(--grain), linear-gradient(93deg, #363331, #242221 42%, #322f2d);
+    background: var(--grain), linear-gradient(93deg, #302d2a, #1d1b19 42%, #2a2725);
     background-blend-mode: soft-light, normal;
     box-shadow: inset 0 -.46em .46em #07090eb3, inset .35em 0 .7em #0009, inset -.25em 0 .35em #080b10a6, 0 .53em .45em #020309;
   }
   .grille::before {
     inset: 0 .65em .55em;
-    background: radial-gradient(circle, #040304 25%, #080707 33%, transparent 46%) 0 0,
+    background: radial-gradient(circle, #030203 32%, #060505 40%, transparent 51%) 0 0,
       radial-gradient(circle, #fce9dc69 28%, transparent 48%) 0 .07em;
     background-size: max(3px, .49em) max(3px, .49em);
   }
@@ -303,6 +303,10 @@
         <stop stop-color="#fff"/><stop offset=".38" stop-color="#e8e4e0"/>
         <stop offset=".55" stop-color="#a39e9d"/><stop offset=".62" stop-color="#c9c6c2"/><stop offset="1" stop-color="#fff"/>
       </linearGradient>
+      <linearGradient id="graphite" x2="0" y2="1">
+        <stop stop-color="#272420"/><stop offset=".46" stop-color="#413e39"/>
+        <stop offset=".52" stop-color="#171615"/><stop offset="1" stop-color="#292827"/>
+      </linearGradient>
       <path id="letters" fill-rule="evenodd" d="
         M2 12H15V16Q19 11 25 11C35 11 35 22 28 22C23 22 22 18 24 16Q16 15 16 24V29H22V32H2V29H6V15H2Z
         M63 23H42C42 32 53 32 58 26H63C60 36 32 36 32 22C32 8 63 7 63 23ZM42 20H53C53 12 42 12 42 20Z
@@ -325,7 +329,10 @@
         <canvas id="amb" width="16" height="12"></canvas>
         <div class="tube" id="tube"><canvas id="gl"></canvas><div class="glass"></div></div>
       </div>
-      <svg class="logo" viewBox="0 0 218 36" role="img" aria-label="realiTV"><use href="#badge"/></svg>
+      <svg class="logo" viewBox="0 0 218 36" role="img" aria-label="realiTV">
+        <use href="#letters" stroke="#070606" stroke-width="5" stroke-linejoin="round"/>
+        <use href="#letters" fill="url(#graphite)" stroke="url(#chrome)" stroke-width="1.85" stroke-linejoin="round"/>
+      </svg>
     </div>
     <div class="grille"></div>
     <div class="controls">
