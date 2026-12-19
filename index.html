@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#07060a">
 <title>sebscr.im</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Press+Start+2P&family=VT323&family=Michroma&family=Metal+Mania&family=Bungee&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Press+Start+2P&family=VT323&family=Jersey+10&family=Michroma&family=Metal+Mania&family=Bungee&display=swap" rel="stylesheet">
 <style>
   html, body { margin: 0; height: 100%; background: #07060a; overflow: hidden; }
   body { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
@@ -408,7 +408,7 @@ async function prepareMusic() {
   if (location.protocol !== 'file:' && window.AudioContext) {
     try {
       context = new AudioContext();
-      context.onstatechange = showSound;
+      context.onstatechange = () => { showSound(); if (typeof sfx !== 'undefined') sfx.boot(); };
       if (muted || document.hidden) await context.suspend();
       const response = await fetch(music.src);
       if (!response.ok) throw new Error('Music unavailable');
@@ -445,6 +445,79 @@ document.addEventListener('keydown', e => {
   else unlockMusic(e);
 });
 prepareMusic();
+
+/* ---------- sound effects, made on the spot (nothing to download) ----------
+   TV: plastic clack on buttons, static burst on a channel change, switch-on thunk,
+   then a faint tube hum and high whine for as long as the page is open.
+   Phone: key beeps, a digital chirp on a new seed, a two-note power-on.
+   They go through the music's audio context, so the mute button silences them too. */
+const sfx = (() => {
+  let out, noise, tvBed, booted = false;
+  const tv = () => !tall.matches;
+  function ready() {
+    if (!context || context.state !== 'running') return false;
+    if (!out) {
+      out = context.createGain(); out.gain.value = .55; out.connect(context.destination);
+      noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return true;
+  }
+  function env(level, attack, hold, release, at = context.currentTime) {
+    const g = context.createGain(); g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(level, at + attack); g.gain.setValueAtTime(level, at + attack + hold);
+    g.gain.exponentialRampToValueAtTime(.0001, at + attack + hold + release); g.connect(out); return g;
+  }
+  function hiss(type, hz, q, g, dur, at = context.currentTime) {
+    const src = context.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = context.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q;
+    src.connect(f).connect(g); src.start(at, Math.random() * .5); src.stop(at + dur + .05); return f;
+  }
+  function tone(type, hz, g, dur, at = context.currentTime, toHz) {
+    const o = context.createOscillator(); o.type = type; o.frequency.setValueAtTime(hz, at);
+    if (toHz) o.frequency.exponentialRampToValueAtTime(toHz, at + dur);
+    o.connect(g); o.start(at); o.stop(at + dur + .05); return o;
+  }
+  function clack(at = context.currentTime) { /* TV button: plastic click and a little body */
+    hiss('bandpass', 2600, 1.2, env(.5, .001, .004, .03, at), .04, at);
+    tone('sine', 150, env(.35, .002, 0, .06, at), .07, at, 70);
+  }
+  function beep(hz = 1400, at = context.currentTime) { /* phone key */
+    tone('square', hz, env(.07, .003, .05, .03, at), .09, at);
+  }
+  function bed() { /* the tube's hum and whine, TV only */
+    if (tvBed) return;
+    tvBed = context.createGain(); tvBed.gain.value = 0; tvBed.connect(out);
+    for (const [hz, lv] of [[60, .05], [120, .025], [180, .008]]) { const g = context.createGain(); g.gain.value = lv; g.connect(tvBed); tone('sine', hz, g, 1e6); }
+    const w = context.createGain(); w.gain.value = .006; w.connect(tvBed); tone('sine', 15734, w, 1e6);
+    const follow = () => tvBed.gain.setTargetAtTime(tv() ? 1 : 0, context.currentTime, .3);
+    follow(); tall.addEventListener('change', follow);
+  }
+  function boot() {
+    if (booted || !ready()) return; booted = true;
+    const at = context.currentTime + .02;
+    if (tv()) { /* degauss thunk, then the hum rises */
+      tone('sine', 62, env(.7, .005, .05, .5, at), .6, at, 34);
+      hiss('lowpass', 500, .7, env(.4, .002, .02, .12, at), .2, at);
+      hiss('bandpass', 7000, .8, env(.05, .05, .25, .5, at + .1), .9, at + .1);
+    } else { beep(880, at); beep(1320, at + .12); }
+    bed();
+  }
+  return {
+    boot,
+    button() { if (!ready()) return; tv() ? clack() : beep(); },
+    channel() {
+      if (!ready()) return;
+      if (tv()) { clack(); const f = hiss('bandpass', 3200, .6, env(.32, .006, .2, .08), .3); f.frequency.exponentialRampToValueAtTime(1800, context.currentTime + .28); }
+      else { const f = context.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3500; f.connect(env(.06, .002, .06, .04));
+        const o = context.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(2000, context.currentTime); o.frequency.exponentialRampToValueAtTime(700, context.currentTime + .1);
+        o.connect(f); o.start(); o.stop(context.currentTime + .15); }
+    },
+  };
+})();
+/* switch-on sound: when sound first starts (browsers hold it until the first click or key) */
+const bootWhenRunning = () => { if (context && context.state === 'running') sfx.boot(); };
+const bootTimer = setInterval(() => { bootWhenRunning(); if (context && context.state === 'running') clearInterval(bootTimer); }, 250);
 
 /* the picture is 320x240 on the TV. On the flip phone (tall windows) its size depends on the
    device: about 200 wide, with each dot drawn as lcdK x lcdK real dots. */
@@ -767,6 +840,7 @@ function build(seed) {
   if (port && o.binary) { o.binary.y = o.menuY + 17; o.binary.rows = Math.min(o.binary.rows, 3); }
   o.fx = pick(['none', 'tear', 'vhs', 'ghost', 'roll', 'none']);
   if (S && !calm) jumpAt = clock + 260;
+  if (S) sfx.channel();
   S = o; sel = 0; hover = -1; staticUntil = clock + 260;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
 }
@@ -811,7 +885,7 @@ function drawScreen(t, frameN) {
     put(c, S.menuX, my); hits.push({ x: S.menuX - 12, y: my - 3, w: c.tw + 16, h: 16, i });
     if (on) put(T(S.cursor, S.menuFont, P.hot, true), S.menuX - 11 + Math.round(Math.sin(t * 6)), my);
   }
-  if (S.vtext) { const str = 'SEBSCR.IM'; const vx = S.mirror ? W - 16 : 9; for (let i = 0; i < str.length; i++) put(T(str[i], '16px VT323', P.hi, true), vx, 58 + i * 13); }
+  if (S.vtext) { const str = 'SEBSCR.IM'; const vx = S.mirror ? W - 16 : 8; for (let i = 0; i < str.length; i++) put(T(str[i], '20px "Jersey 10"', P.hi, true), vx, 56 + i * 16); }
   /* pins */
   for (const p of S.pins) s.drawImage(p.c, Math.round(p.x), Math.round(p.y + (p.bob >= 0 ? Math.round(Math.sin(t * 2 + p.bob) * 1.5) : 0)));
   /* creatures */
@@ -1087,11 +1161,12 @@ const ACT = {
   next() { build(S.seed + 1); }, prev() { build(Math.max(0, S.seed - 1)); },
   down() { sel = (sel + 1) % SECTIONS.length; }, up() { sel = (sel + SECTIONS.length - 1) % SECTIONS.length; },
 };
-for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { if (S) ACT[b.dataset.act](); });
+for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { if (!S) return; sfx.button(); ACT[b.dataset.act](); });
 addEventListener('keydown', e => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
   const act = { s: 'seed', S: 'seed', r: 'seed', R: 'seed', t: 'fx', T: 'fx', ArrowRight: 'next', ArrowLeft: 'prev', ArrowDown: 'down', ArrowUp: 'up' }[e.key];
   if (!act) return;
+  if (act === 'fx') sfx.button();
   ACT[act]();
   e.preventDefault();
 });
@@ -1099,7 +1174,7 @@ tall.addEventListener('change', () => { if (S) build(S.seed); });
 for (const [label, url] of LINKS) { const a = document.createElement('a'); a.href = url; a.textContent = label; document.getElementById('sr').append(a, ' '); }
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed); }, 150); });
-const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee'];
+const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee', '20px "Jersey 10"'];
 Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]).then(() => {
   let h = parseInt(location.hash.slice(1), 10); if (!Number.isFinite(h)) { try { h = parseInt(sessionStorage.getItem('seed'), 10); } catch (e) {} }
   build(Number.isFinite(h) ? h : Math.floor(Math.random() * 100000));
