@@ -658,7 +658,7 @@ const sfx = (() => {
     warm() { /* fetch the cheer while the song joke's box is open, so YES plays it at once */
       if (context && !cheerUp) cheerUp = fetch(CHEER).then(r => { if (!r.ok) throw new Error('no cheer'); return r.arrayBuffer(); }).then(a => context.decodeAudioData(a)).then(b => { cheer = b; }).catch(() => { cheerUp = null; }); },
     yay(pops) { if (!ready()) return; const at = context.currentTime, asked = performance.now(); /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
-      this.warm(); cheerUp.then(() => { if (!cheer || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(); src.buffer = cheer; src.connect(out); src.start(); });
+      this.warm(); cheerUp.then(() => { if (!cheer || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(), g = context.createGain(); g.gain.value = .7; /* Seb: full level was "a tiny bit too loud" */ src.buffer = cheer; src.connect(g).connect(out); src.start(); });
       for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
@@ -1229,13 +1229,13 @@ function pinSmiley(P) { const c = mk(19, 19), x = c.getContext('2d'); x.beginPat
 const MENU = [['ABOUT', 'about'], ['PROJECTS', 'projects'], ['CLICK HERE!!!', 'links']];
 const SECTIONS = MENU.map(m => m[0]);
 /* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
-const PROJECTS = [['SEBSCR.IM', "you're looking at it"], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
+const PROJECTS = [['SEBSCR.IM', 'you are here'], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
 const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask']]; /* a [text, 'ask'] line opens the song joke's box when clicked */
 /* the song joke: what the box says. "no" moves down the list, cutting to a song not yet turned down each time; the line before the last plays ENCORE, and the last line only has OK */
-const ASKS = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', 'HARD TO PLEASE HUH? GOTTA RESPECT AN HONEST CRITIC. THIS ONE WILL KNOCK YOUR SOCKS OFF', 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
-const ASK_YES = 'YES', ASK_NO = 'NO', ASK_OK = 'OK', ASK_THANKS = 'THANKS'; /* ASK_THANKS flashes across the screen after a YES */
-let askOpen = false, askStage = 0, askHeard = [], partyAt = 0, bursts = [], confetti = [];
+const ASKS = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', "FINE. I'LL DUST ONE OFF FROM THE BACK.", 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
+const ASK_YES = 'YES', ASK_NO = 'NO', ASK_OK = 'OK', ASK_THANKS = 'THANKS', ASK_GREAT = 'GREAT!'; /* the word that flashes across the screen after a YES: ASK_THANKS straight away, ASK_GREAT when a NO came first */
+let askOpen = false, askStage = 0, askHeard = [], partyWord = '', partyAt = 0, bursts = [], confetti = [];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear'], ['sebscrim.itch.io', 'https://sebscrim.itch.io/']];
 const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY', "IT'S WHAT'S ON", 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1', 'BANG', 'COOL!', 'CRAZY'];
@@ -1363,7 +1363,7 @@ function build(seed, passing) {
 /* ---------- draw ---------- */
 let hits = [];
 /* ---------- the song joke ----------
-   Clicking "u like it?" opens a small box with YES and NO (keys Y, N; Esc closes). YES: a cheer, confetti, fireworks and a flashing THANKS. NO: the music
+   Clicking "u like it?" opens a small box with YES and NO (keys Y, N; Esc closes). YES: a cheer, confetti, fireworks and a flashing THANKS (GREAT! when a NO came first). NO: the music
    cuts to another of the songs (one not turned down yet) and the box shows its next line; the line before the last plays the ENCORE,
    and a last NO gets the final line, which only has OK. */
 function askNext() { /* the track a NO would cut to now; null when the next line comes without a song */
@@ -1375,7 +1375,7 @@ function askNext() { /* the track a NO would cut to now; null when the next line
 function answer(yes) {
   sfx.button();
   if (askStage >= ASKS.length - 1) { askOpen = false; askStage = 0; return; }
-  if (yes) { askOpen = false; askStage = 0; startParty(); return; }
+  if (yes) { partyWord = askStage ? ASK_GREAT : ASK_THANKS; askOpen = false; askStage = 0; startParty(); return; }
   if (!askStage) askHeard = [];
   const to = askNext(); askHeard.push(trackI); askStage++;
   if (to != null) { askHeard.push(to); skipTrack(to); }
@@ -1396,25 +1396,27 @@ function startParty() {
   const P = S.P, cols = [P.hi, P.hot, P.ramp[3], '#ffffff', '#ffe14a'];
   partyAt = clock;
   bursts = [.1, .55, 1.0, 1.5, 2.0, 2.6, 3.2].map((at, i) => ({ at, x: 28 + Math.random() * (W - 56), y: 24 + Math.random() * H * .42, col: cols[i % cols.length], turn: Math.random() * 6.283 }));
-  confetti = Array.from({ length: 110 }, (_, i) => ({ x: Math.random() * W, sp: 40 + Math.random() * 55, ph: Math.random() * 6.283, late: Math.random() * 2, col: cols[i % cols.length] }));
+  confetti = Array.from({ length: 110 }, (_, i) => ({ x: Math.random() * W, sp: 50 + Math.random() * 50, ph: Math.random() * 6.283, late: Math.random() * 2, col: cols[i % cols.length] }));
   sfx.yay(bursts.map(b => b.at + .35));
 }
 function drawParty(frameN) {
-  const e = (clock - partyAt) / 1000; if (e > 5.6 || e < 0) { partyAt = 0; return; }
-  const spark = (b, i, v) => { const a = b.turn + i * 6.283 / 40, r = (i % 3 === 0 ? 30 : i % 3 === 1 ? 46 : 60) * (1 - Math.exp(-v * 3)); return [b.x + Math.cos(a) * r, b.y + Math.sin(a) * r + 16 * v * v]; };
-  for (const b of bursts) { const u = e - b.at; if (u < 0) continue;
-    if (u < .35) { const k = 1 - u / .35; s.fillStyle = '#ffffff'; s.fillRect(Math.round(b.x), Math.round(b.y + (H - b.y) * k * k), 1, 4); continue; } /* the rocket going up */
-    const v = u - .35; if (v > 1.4) continue;
-    for (let i = 0; i < 40; i++) { if (v > .8 && ((i + frameN) & 1)) continue; /* flickers out */
-      const [x, y] = spark(b, i, v), [x1, y1] = spark(b, i, Math.max(0, v - .07)), sz = v < .6 ? 2 : 1;
+  /* nothing blinks out: sparks and confetti fall until they are off the bottom, and the party is over when none are left (Seb, 2026-12-20) */
+  const e = (clock - partyAt) / 1000; let left = 0; if (e < 0 || e > 30) { partyAt = 0; return; }
+  const spark = (b, i, v) => { const a = b.turn + i * 6.283 / 40, r = (i % 3 === 0 ? 30 : i % 3 === 1 ? 46 : 60) * (1 - Math.exp(-v * 3)); return [b.x + Math.cos(a) * r, b.y + Math.sin(a) * r + (22 + i % 5 * 4) * v * v]; };
+  for (const b of bursts) { const u = e - b.at; if (u < 0) { left++; continue; }
+    if (u < .35) { const k = 1 - u / .35; s.fillStyle = '#ffffff'; s.fillRect(Math.round(b.x), Math.round(b.y + (H - b.y) * k * k), 1, 4); left++; continue; } /* the rocket going up */
+    const v = u - .35;
+    for (let i = 0; i < 40; i++) {
+      const [x, y] = spark(b, i, v), [x1, y1] = spark(b, i, Math.max(0, v - .07)), sz = v < .6 ? 2 : 1; if (y1 > H) continue; left++;
       s.fillStyle = b.col; s.fillRect(Math.round(x1), Math.round(y1), 1, 1); /* a short tail */
       s.fillStyle = v < .12 ? '#ffffff' : b.col; s.fillRect(Math.round(x), Math.round(y), sz, sz); } }
-  for (const c of confetti) { const u = e - c.late; if (u < 0) continue; const y = -4 + u * c.sp; if (y > H) continue;
+  for (const c of confetti) { const u = e - c.late; if (u < 0) { left++; continue; } const y = -4 + u * c.sp; if (y > H) continue; left++;
     const flat = Math.sin(u * 9 + c.ph) > 0; s.fillStyle = c.col; s.fillRect(Math.round(c.x + Math.sin(u * 3 + c.ph) * 6), Math.round(y), flat ? 4 : 2, flat ? 2 : 3); }
   const beat = Math.floor(e * 5); /* flashes 2.5 times a second (under the 3 a second that is safe to look at); steady under reduced motion */
-  if (ASK_THANKS && e < 3.6 && (calm || beat % 2 === 0)) { const col = calm || beat % 4 ? S.P.hi : '#ffffff'; let c = T(ASK_THANKS, '30px Bungee', col, true);
-    for (let px = 26; c.tw > W - 12 && px >= 10; px -= 4) c = T(ASK_THANKS, px + 'px Bungee', col, true); /* a longer word steps down to fit */
+  if (partyWord && e < 3.6 && (calm || beat % 2 === 0)) { const col = calm || beat % 4 ? S.P.hi : '#ffffff'; let c = T(partyWord, '30px Bungee', col, true);
+    for (let px = 26; c.tw > W - 12 && px >= 10; px -= 4) c = T(partyWord, px + 'px Bungee', col, true); /* a longer word steps down to fit */
     put(c, Math.round((W - c.tw) / 2), Math.round(H * .34)); }
+  if (!left && e > 3.6) partyAt = 0;
 }
 function drawScreen(t, frameN) {
   const P = S.P, pn = S.panel;
