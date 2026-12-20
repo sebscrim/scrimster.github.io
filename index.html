@@ -932,6 +932,7 @@ function sysState() {
   return { tube: crtOn ? 'OK' : 'OFF', snd, gl: gl ? 'OK' : 'NO' };
 }
 /* switch-on self test: lines tick in while the picture opens up */
+const OPEN = 700; /* the switch-on (line opening into the picture) runs first, then the self test */
 function drawPost(bt) {
   s.fillStyle = DARK; s.fillRect(0, 0, W, H);
   const st = sysState(), lines = [
@@ -1210,10 +1211,11 @@ function frame(now) {
   const bt = now - bootAt;
   if (!saver && clock - lastInput > 120000 && bt > 2000) drawSaver(); /* starts the saver */
   if (saver) { hits = []; drawSaver(); }
-  else if (!calm && bt < 750) drawPost(bt); else if (now < staticUntil) drawStatic();
+  else if (!calm && bt < OPEN) { s.fillStyle = '#9aa3ad'; s.fillRect(0, 0, W, H); } /* blank raster while the picture opens */
+  else if (!calm && bt < OPEN + 750) drawPost(bt - OPEN); else if (now < staticUntil) drawStatic();
   else if (SECRET[S.seed]) { hits = []; SECRET[S.seed](t); }
   else { drawScreen(t, frameN); if (S.seed === 1225) drawSnow(t); }
-  if (!saver && (calm || bt >= 750)) drawOSD();
+  if (!saver && (calm || bt >= OPEN + 750)) drawOSD();
   ambient();
   if (gl) render(now, t, dt);
 }
