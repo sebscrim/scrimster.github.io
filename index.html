@@ -1222,7 +1222,29 @@ function wrap(str, font, maxW) {
 
 /* ---------- build a screen from a seed ---------- */
 let chAt = 0, S = null, sel = 0, hover = -1, staticUntil = 0, crtOn = 1; let clock = 0, jumpAt = -1e9, bootAt = -1;
-function build(seed) {
+/* ---------- channel surfing at switch-on ----------
+   The set doesn't open on your seed. It flips through a few others first, each with a different kind of background and each staying
+   a little longer than the last, then lands on yours: a quick look at what the seeds can do. Any key, click or tap skips to the
+   landing. `surf` is null once landed. Reduced motion, tools and tests (powerOn(true)) go straight to the seed. */
+let surf = null;
+const SURF = [360, 440, 560, 740]; /* ms each passing seed stays up */
+/* which background a seed gets, without building it: the same random number build() hands to makeField (the 11th drawn) */
+function fieldFamily(seed) {
+  const R = mulberry32(seed >>> 0); for (let i = 0; i < 10; i++) R();
+  const slot = R() * 6, part = slot - Math.floor(slot);
+  return part < 5 / 7 ? FIELD_KINDS[Math.floor(slot)] : part < 6 / 7 ? 'vector' : 'electric';
+}
+function surfSeed() {
+  let x = 1;
+  for (let i = 0; i < 60; i++) { x = 1 + Math.floor(Math.random() * 99999); const f = fieldFamily(x); if (!SECRET[x] && x !== surf.target && !surf.seen.includes(f)) { surf.seen.push(f); break; } }
+  return x;
+}
+function land() {
+  if (!surf) return;
+  const to = surf.target; if (!surf.at) S = null; /* nothing shown yet, so no channel-change snow, sound or number */
+  build(to);
+}
+function build(seed, passing) {
   tcache.clear();
   const port = tall.matches; if (port) { const f = fitPhone(); lcdK = f.k; setDims(f.w, f.h); } else setDims(320, 240);
   const host = document.getElementById(port ? 'lcd' : 'tube'); if (view.parentNode !== host) host.insertBefore(view, host.firstChild);
@@ -1244,7 +1266,7 @@ function build(seed) {
   o.body = '8px Silkscreen';
   o.lh = o.body.includes('VT323') ? 11 : 10;
   o.menuFont = pick(['8px "Press Start 2P"', '8px Silkscreen', '16px VT323']);
-  o.title = makeTitle(pick(['SEBSCR.IM', 'sebscr.im', 'SEBSCR.IM']), pick(['Michroma', '"Metal Mania"', 'Bungee', '"Times New Roman"']), R, ri, pick, P, port ? W - 18 : 262, mulberry32((seed ^ 0x5a17) >>> 0)() < .125); /* the shine is picked without drawing a random number */
+  o.title = makeTitle(pick(['SEBSCR.IM', 'sebscr.im', 'SEBSCR.IM']), pick(['Michroma', '"Metal Mania"', 'Bungee', '"Times New Roman"']), R, ri, pick, P, port ? W - 18 : 262, mulberry32((seed ^ 0x5a17) >>> 0)() < .2); /* one seed in five shines; picked without drawing a random number */
   o.titleAlign = pick(['l', 'c', 'r']); o.titleY = (o.tickTop ? 18 : 7) + ri(6); o.titleBob = pick([0, 0, 1.5, 2.5]);
   const pw = Math.min(178 + ri(14), W - 14), ph = 118 + ri(12), pxr = ri(8), pyr = ri(8);
   // Spread the artwork down a taller lid without drawing any extra random numbers.
@@ -1298,6 +1320,8 @@ function build(seed) {
   if (S) chAt = clock + 130;
   if (S) sfx.channel();
   S = o; sel = 0; hover = -1; staticUntil = clock + 130;
+  if (passing) return; /* a seed flipped past at switch-on leaves the address alone */
+  surf = null;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
 }
 
@@ -1462,7 +1486,7 @@ function drawSnow(t) { /* channel 1225 */
 }
 /* screensaver after 2 minutes without input: the realiTV logo bouncing, leaving a dark rainbow trail that fades */
 let lastInput = 0, saver = null;
-for (const ev of ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { lastInput = clock; if (saver) { saver = null; sfx.button(); } }, { passive: true });
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { lastInput = clock; if (surf && powered && ev !== 'pointermove') land(); if (saver) { saver = null; sfx.button(); } }, { passive: true });
 function drawSaver() {
   if (!saver) { const tr = mkMem(W, H); tr.getContext('2d', MEM).fillStyle = DARK; tr.getContext('2d', MEM).fillRect(0, 0, W, H); saver = { x: W * .3, y: H * .4, vx: .9, vy: .7, hue: 0, tr }; }
   const v = saver, g = v.tr.getContext('2d', MEM), logo = T('realiTV', 'bold 26px Michroma', '#ffffff', true);
@@ -1702,6 +1726,10 @@ function frame(now) {
   if (bootAt < 0) bootAt = now;
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
   const bt = now - bootAt;
+  if (surf && !saver && bt >= OPEN + 750) { /* the picture is up: flip on, or land */
+    if (!surf.at) surf.at = now + SURF[0];
+    else if (now >= surf.at) { if (++surf.n < SURF.length) { build(surfSeed(), true); surf.at = now + SURF[surf.n]; } else land(); }
+  }
   if (!saver && clock - lastInput > 120000 && bt > 2000) drawSaver(); /* starts the saver */
   if (saver) { hits = []; drawSaver(); }
   else if (!calm && bt < OPEN) drawStatic(); /* no signal yet: the picture opens onto snow */
@@ -1744,7 +1772,7 @@ addEventListener('keydown', e => {
   ACT[act]();
   e.preventDefault();
 });
-tall.addEventListener('change', () => { if (S) build(S.seed); });
+tall.addEventListener('change', () => { if (S) build(S.seed, !!surf); });
 for (const [label, url] of [...LINKS, ...PROJECTS.filter(p => p[2]).map(p => [p[0], p[2]])]) { const a = document.createElement('a'); a.href = url; a.textContent = label; document.getElementById('sr').append(a, ' '); }
 /* typing a new #seed into the address bar doesn't reload the page, so tune to it here */
 addEventListener('hashchange', () => { const h = parseInt(location.hash.slice(1), 10); if (S && Number.isFinite(h) && h !== S.seed) build(h); });
@@ -1754,6 +1782,7 @@ addEventListener('hashchange', () => { const h = parseInt(location.hash.slice(1)
    is also what lets the browser play sound. Tools and tests call powerOn(true) to skip all this. */
 const remote = document.getElementById('remote');
 function powerOn(instant) {
+  if (instant) land();
   if (powered) return;
   powered = true; onAt = instant ? 0 : performance.now() + 140;
   document.documentElement.classList.remove('off');
@@ -1785,13 +1814,14 @@ else {
   tall.addEventListener('change', () => { if (tall.matches) powerOn(true); });
 }
 let rz = 0;
-addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed); }, 150); });
+addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed, !!surf); }, 150); });
 const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee', '20px "Jersey 10"'];
 Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]).then(() => {
   /* A refresh tunes to a new random seed. Opening a link with #seed, or coming back with the back button, keeps that seed. */
   const nav = performance.getEntriesByType('navigation')[0], refreshed = nav && nav.type === 'reload';
   let h = refreshed ? NaN : parseInt(location.hash.slice(1), 10); if (!refreshed && !Number.isFinite(h)) { try { h = parseInt(sessionStorage.getItem('seed'), 10); } catch (e) {} }
-  build(Number.isFinite(h) ? h : Math.floor(Math.random() * 100000));
+  const to = Number.isFinite(h) ? h : Math.floor(Math.random() * 100000);
+  if (calm) build(to); else { surf = { target: to, n: 0, at: 0, seen: [fieldFamily(to)] }; build(surfSeed(), true); }
   requestAnimationFrame(frame);
 });
 </script>
