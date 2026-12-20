@@ -459,7 +459,7 @@ const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1]];
 /* not in the rotation: the song joke's last resort (track number TRACKS.length). Mozart, Eine kleine Nachtmusik, first movement; a public-domain recording from Musopen via Wikimedia Commons */
-const ENCORE = ['music-mozart.mp3?v=1', 1], CHEER = 'yay.mp3?v=1', track = i => TRACKS[i] || ENCORE;
+const ENCORE = ['music-mozart.mp3?v=1', 1], CHEER = 'yay.mp3?v=2', track = i => TRACKS[i] || ENCORE;
 /* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
    onAt: when the picture comes on, a moment after the button press. */
 let powered = tall.matches, onAt = 0;
@@ -657,7 +657,7 @@ const sfx = (() => {
     button() { if (!ready()) return; tv() ? clack() : beep(); },
     warm() { /* fetch the cheer while the song joke's box is open, so YES plays it at once */
       if (context && !cheerUp) cheerUp = fetch(CHEER).then(r => { if (!r.ok) throw new Error('no cheer'); return r.arrayBuffer(); }).then(a => context.decodeAudioData(a)).then(b => { cheer = b; }).catch(() => { cheerUp = null; }); },
-    yay(pops) { if (!ready()) return; const at = context.currentTime, asked = performance.now(); /* a recorded cheer, then a soft thump and crackle for each firework */
+    yay(pops) { if (!ready()) return; const at = context.currentTime, asked = performance.now(); /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
       this.warm(); cheerUp.then(() => { if (!cheer || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(); src.buffer = cheer; src.connect(out); src.start(); });
       for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
