@@ -640,8 +640,64 @@ function shade(v, x, y) {
    The picture is the same as the slow way gave, dot for dot (moire: to within one dot in a million). About 5-15x faster.
    The random numbers are still drawn in exactly the old order, so every seed keeps its background. */
 const SIN_N = 1 << 15, SIN_K = SIN_N / (Math.PI * 2); let SIN_T = null;
+const FIELD_KINDS = ['plasma', 'tunnel', 'floor', 'falls', 'moire', 'city']; let fieldKind = '';
+/* One random number picks the background, as it always has (it lands in one of six equal shares). Electricity came later: it takes
+   the top seventh of each share, so six seeds in seven keep the background they had. An electric seed still runs the old
+   background's setup and throws it away, because that draws the random numbers the rest of the screen expects. */
 function makeField(R, ri, pick) {
-  const kind = pick(['plasma', 'tunnel', 'floor', 'falls', 'moire', 'city']);
+  const r = R(), slot = r * 6, kind = FIELD_KINDS[Math.floor(slot)], old = fieldOf(kind, R, ri);
+  if (slot - Math.floor(slot) < 6 / 7) { fieldKind = kind; return old; }
+  return electricField(mulberry32(Math.floor(r * 4294967296)));
+}
+/* Electricity, drawn the way the other backgrounds are (four shades, dithered). Three kinds: a plasma globe, a thunderstorm,
+   and two electrodes arcing. Bolts are crooked lines made by bending a straight one in the middle again and again; they are
+   stamped into a brightness picture with a small soft dot, and that picture fades a little every update so bolts leave a glow. */
+function electricField(R) {
+  const N = W * H, g = gain, pal = Uint32Array.from(pal32), ri = n => Math.floor(R() * n), TAU = Math.PI * 2;
+  const TH = new Float64Array(N), BASE = new Float32Array(N), V = new Float32Array(N);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) TH[i] = dmode === 0 ? BAYER[(y & 3) << 2 | (x & 3)] : dmode === 1 ? ((x & 1) ? .3 : .7) : (((x + y) & 1) ? .3 : .7);
+  const style = ['globe', 'storm', 'coil'][ri(3)]; fieldKind = 'electric:' + style;
+  const brush = r => { const n = 2 * r + 1, B = new Float32Array(n * n); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); B[(dy + r) * n + dx + r] = d < .8 ? 1 : Math.max(0, .62 * Math.pow(1 - d / (r + .7), 1.5)); } return B; };
+  const B3 = brush(3), B2 = brush(2);
+  const stamp = (p, B, r, power) => { const n = 2 * r + 1;
+    for (let q = 0; q + 3 < p.length; q += 2) { const x0 = p[q], y0 = p[q + 1], dx = p[q + 2] - x0, dy = p[q + 3] - y0, steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+      for (let s = 0; s < steps; s++) { const px = Math.round(x0 + dx * s / steps), py = Math.round(y0 + dy * s / steps);
+        for (let by = -r; by <= r; by++) { const yy = py + by; if (yy < 0 || yy >= H) continue;
+          for (let bx = -r; bx <= r; bx++) { const xx = px + bx; if (xx < 0 || xx >= W) continue; const v = B[(by + r) * n + bx + r] * power, j = yy * W + xx; if (v > V[j]) V[j] = v; } } } } };
+  const jag = (ax, ay, bx, by, rough) => { let p = [ax, ay, bx, by], amp = Math.hypot(bx - ax, by - ay) * rough;
+    for (let l = 0; l < 5; l++) { const n = []; for (let i = 0; i + 3 < p.length; i += 2) { const x0 = p[i], y0 = p[i + 1], x1 = p[i + 2], y1 = p[i + 3], dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, o = (Math.random() - .5) * amp; n.push(x0, y0, (x0 + x1) / 2 - dy / L * o, (y0 + y1) / 2 + dx / L * o); } n.push(p[p.length - 2], p[p.length - 1]); p = n; amp *= .55; }
+    return p; };
+  /* a side branch: starts somewhere along a bolt and wanders off */
+  const twig = (p, len, rough) => { const k = 2 * (2 + Math.floor(Math.random() * (p.length / 2 - 4))), a = Math.atan2(p[k + 3] - p[k + 1], p[k + 2] - p[k]) + (Math.random() - .5) * 1.6; return jag(p[k], p[k + 1], p[k] + Math.cos(a) * len, p[k + 1] + Math.sin(a) * len, rough); };
+  const glow = (cx, cy, rad, core, ball) => { for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const d = Math.hypot(x - cx, y - cy), v = d < ball ? .95 : core * Math.exp(-d * d / (rad * rad)); if (v > BASE[i]) BASE[i] = v; } };
+  const bolts = []; let flash = 0;
+  if (style === 'globe') {
+    const cx = W * (.4 + R() * .2), cy = H * (.42 + R() * .16), n = 4 + ri(4);
+    BASE.fill(.05); glow(cx, cy, 44 * W / 320, .5, 7);
+    for (let i = 0; i < n; i++) { const base = R() * TAU, w = .15 + R() * .4, ph = R() * TAU, reach = .5 + R() * .25, drift = (R() - .5) * .2; let next = 0, p = null, tw = null;
+      bolts.push(t => { if (t >= next || !p) { const a = base + Math.sin(t * w + ph) * 1.1 + t * drift; p = jag(cx, cy, cx + Math.cos(a) * W * reach, cy + Math.sin(a) * H * reach * 1.2, .22); tw = Math.random() < .5 ? twig(p, 16 + Math.random() * 26, .3) : null; next = t + .05 + Math.random() * .1; }
+        stamp(p, B3, 3, 1); if (tw) stamp(tw, B2, 2, .8); }); }
+  } else if (style === 'storm') {
+    const p1 = R() * TAU, p2 = R() * TAU, edge = H * (.1 + R() * .08), n = 2 + ri(2);
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const e = edge + Math.sin(x * .05 + p1) * 8 + Math.sin(x * .13 + p2) * 5; BASE[i] = y < e ? .36 + .12 * Math.sin(x * .21 + y * .33 + p1) : y > H - 10 ? .03 : .05 + .16 * Math.max(0, 1 - (y - e) / (H * .55)); }
+    for (let i = 0; i < n; i++) { let next = R() * 1.5, until = 0, p = null, tw = [];
+      bolts.push(t => { if (t >= next) { const x0 = Math.random() * W, x1 = x0 + (Math.random() - .5) * 100; p = jag(x0, edge, x1, H - 6, .17); tw = [twig(p, 24 + Math.random() * 40, .3), twig(p, 16 + Math.random() * 30, .3)]; until = t + .22 + Math.random() * .18; next = until + .12 + Math.random() * 1.0; flash = 1; }
+        if (p && t < until) { const pw = Math.random() < .3 ? .55 : 1; stamp(p, B3, 3, pw); for (const q of tw) stamp(q, B2, 2, pw * .8); } }); }
+  } else {
+    const ax = W * .14, bx = W * .86, ay = H * (.42 + R() * .2), by = H * (.42 + R() * .2), n = 2 + ri(3);
+    BASE.fill(.05);
+    for (const [x, y] of [[ax, ay], [bx, by]]) { for (let yy = Math.round(y); yy < H; yy++) for (let d = -1; d <= 1; d++) BASE[yy * W + Math.round(x) + d] = d ? .16 : .3; glow(x, y, 26 * W / 320, .55, 6); }
+    for (let i = 0; i < n; i++) { const w = .5 + R() * 1.2, ph = R() * TAU, bow = H * (.1 + R() * .25) * (R() < .7 ? 1 : -1), w2 = .3 + R() * .6; let next = 0, p = null;
+      bolts.push(t => { if (t >= next || !p) { const mx = (ax + bx) / 2 + Math.sin(t * w2 + ph) * W * .1, my = (ay + by) / 2 - bow * (.55 + .45 * Math.sin(t * w + ph)); p = jag(ax, ay, mx, my, .16).concat(jag(mx, my, bx, by, .16)); next = t + .04 + Math.random() * .08; }
+        stamp(p, B3, 3, 1); }); }
+  }
+  return t => { const dst = bg32, lift = 1 + flash * 2.2, add = flash * .08; flash *= .7;
+    for (let i = 0; i < N; i++) { const v = V[i] * .6, b = BASE[i] * lift + add; V[i] = v > b ? v : b; }
+    for (const bolt of bolts) bolt(t);
+    /* backgrounds are dimmed by the seed's gain so text stays readable; the cube term lets only the bolt cores climb back to full brightness */
+    for (let i = 0; i < N; i++) { let v = V[i]; if (v > 1) v = 1; let f = (v * g + (1 - g) * v * v * v) * 3; if (f > 2.997) f = 2.997; const k = f | 0; dst[i] = pal[k + (f - k > TH[i] ? 1 : 0)]; } };
+}
+function fieldOf(kind, R, ri) {
   const N = W * H, kx = W / 320, ky = H / 240, g = gain, pal = Uint32Array.from(pal32);
   /* shade() picks palette entry k + 1 when the brightness (0..3) sits more than the dot's dither threshold above k, else k.
      That is the same as rounding "brightness - threshold" up, so the wave loops below add that up and round it up
@@ -861,12 +917,28 @@ function flatCritter(c, k, b, P) {
   const G = k ? c.g2 : c.g, w = c.hw * 2;
   return flatSprite(w, G.length, (x, y) => { const v = G[y][x < c.hw ? x : w - 1 - x]; return !v ? null : v === 2 ? (b ? c.cols[0] : '#ffffff') : v === 3 ? c.cols[1] : c.cols[0]; });
 }
-function renderCritter(c, k, b, P) { const p = RENDERED[c.kind] ? renderParts(RENDERED[c.kind](k, b, P), P) : flatCritter(c, k, b, P), cv = mkMem(p.w, p.h); cv.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return cv; }
-const CRITTER_KINDS = [...Object.keys(RENDERED), 'invader', 'classic', 'classic', 'classic', 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
+/* bomb with a lit fuse: drawn small and not shrunk (size 1), so the fuse and the spark stay crisp */
+RENDERED.bomb = (k, b) => [['r', 9, 3, 1, 3, '#d2ae74'], ['r', 10, 2, 1, 1, '#d2ae74'], ['r', 11, 1, 2, 1, '#d2ae74'], ['r', 13, 2, 1, 1, '#d2ae74'], ['x', 7, 5, 5, 3, '#77778c'], ['b', 9.5, 13.5, 6.5, 6.5, '#3a3a46'],
+  ...(b ? [['r', 12, 3, 5, 1, '#ffe14a'], ['r', 14, 1, 1, 5, '#ffe14a'], ['r', 13, 2, 3, 3, '#ff8a1a'], ['r', 14, 3, 1, 1, '#ffffff']]
+    : k ? [['r', 13, 2, 1, 1, '#ff8a1a'], ['r', 15, 2, 1, 1, '#ff8a1a'], ['r', 13, 4, 1, 1, '#ff8a1a'], ['r', 15, 4, 1, 1, '#ff8a1a'], ['r', 16, 1, 1, 1, '#ffe14a'], ['r', 14, 3, 1, 1, '#ffffff']]
+    : [['r', 13, 3, 3, 1, '#ffe14a'], ['r', 14, 2, 1, 3, '#ffe14a'], ['r', 14, 3, 1, 1, '#ffffff'], ['r', 12, 1, 1, 1, '#ff8a1a']])];
+RENDERED.bomb.size = 1;
+/* tornado: a stack of discs, wide at the top, that snakes from frame to frame; four frames, full size. It circles the screen (see the draw loop) */
+RENDERED.tornado = k => { const parts = [];
+  for (let i = 6; i >= 0; i--) { const y = 3.5 + i * 3.6, rx = 12 - i * 1.6, x = 15 + Math.sin(i * 1.1 + k * Math.PI / 2) * (.8 + i * .45);
+    parts.push(['b', x, y, rx, 2.7, '#a8b0c2', 0], ['r', Math.round(x - rx * .6 + ((k * 3 + i * 5) % Math.max(2, Math.round(rx * 1.3)))), Math.round(y), 2, 1, '#5d6578']); }
+  for (const [dx, dy] of [[-7, 0], [6, -2], [-4, -5], [8, 1]].map(([a, c], j) => [a * (j % 2 === k % 2 ? 1 : -.7), c - (k + j) % 3])) parts.push(['r', Math.round(15 + dx), Math.round(26 + dy), 1, 1, '#d2ae74']);
+  return parts; };
+RENDERED.tornado.size = 1; RENDERED.tornado.frames = 4;
+function renderCritter(c, k, b, P) { const p = RENDERED[c.kind] ? renderParts(RENDERED[c.kind](k, b, P), P, RENDERED[c.kind].size || CRITTER_SIZE) : flatCritter(c, k, b, P), cv = mkMem(p.w, p.h); cv.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return cv; }
+/* bomb and tornado came later and are dealt out separately (dressCritter), so the earlier creatures stay on the seeds they were on */
+const LATE_KINDS = ['bomb', 'tornado'];
+const CRITTER_KINDS = [...Object.keys(RENDERED).filter(k => !LATE_KINDS.includes(k)), 'invader', 'classic', 'classic', 'classic', 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
 /* pick which creature this is from values already drawn (no new random numbers), then draw its two frames and its blink */
 function dressCritter(c, P, n) {
   c.kind = CRITTER_KINDS[(Math.floor(c.ph * 997) + n) % CRITTER_KINDS.length];
-  c.f = [renderCritter(c, 0, false, P), renderCritter(c, 1, false, P)]; c.blink = renderCritter(c, 0, true, P);
+  const late = (Math.floor(c.ph * 7919) + n * 3) % 10; if (late < LATE_KINDS.length) c.kind = LATE_KINDS[late]; /* one creature in ten each */
+  c.f = Array.from({ length: (RENDERED[c.kind] && RENDERED[c.kind].frames) || 2 }, (_, k) => renderCritter(c, k, false, P)); c.blink = renderCritter(c, 0, true, P);
   c.w = c.f[0].width; c.h = c.f[0].height; c.sc = c.kind === 'classic' ? Math.min(2, c.sc) : 1; /* flat ones used to go up to 3x, which made a dense one a huge block */ return c;
 }
 
@@ -1030,8 +1102,9 @@ function drawScreen(t, frameN) {
     s.drawImage(p.c, px, py); if (p.deco !== 'none' && p.deco !== 'flames') drawDeco(p.deco, px, py, p.c.width, p.c.height, t); }
   /* creatures */
   for (const c of S.creatures) {
-    const cw = c.w * c.sc, chh = c.h * c.sc; let x, y, flip = false, fr = c.f[Math.floor(t * 5 + c.ph) & 1];
-    if (c.mode === 'walkTicker' || c.mode === 'walkPanel') {
+    const cw = c.w * c.sc, chh = c.h * c.sc; let x, y, flip = false, fr = c.f[Math.floor(t * (c.kind === 'tornado' ? 11 : 5) + c.ph) % c.f.length];
+    if (c.kind === 'tornado') { const a = t * .4 + c.ph; x = W / 2 + Math.cos(a) * (W / 2 - 24) - cw / 2 + Math.sin(t * 6 + c.ph) * 2; y = H / 2 + Math.sin(a) * (H / 2 - 32) - chh / 2; } /* round and round the screen */
+    else if (c.mode === 'walkTicker' || c.mode === 'walkPanel') {
       const lo = c.mode === 'walkTicker' ? 6 : pn.x, hi = (c.mode === 'walkTicker' ? W - 6 : pn.x + pn.w) - cw, span = Math.max(1, hi - lo), ph = (t * c.sp + c.ph * 40) % (span * 2);
       x = lo + (ph < span ? ph : span * 2 - ph); flip = ph >= span;
       y = (c.mode === 'walkTicker' ? (S.tickTop ? H - 6 : S.tickY) : pn.y - (S.border === 'hazard' ? 4 : 1)) - chh + c.sc;
