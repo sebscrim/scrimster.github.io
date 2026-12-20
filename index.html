@@ -289,7 +289,11 @@
   .compact .keys { font-size: .88em; }
   .compact .base { padding-top: 6.85em; }
   /* The remote in your hand (TV layout only). The set starts switched off; pressing the remote's power button switches it on.
-     One em is 1/100 of the remote's width. It lies on a plane tipped away from you, so its far end points at the screen. */
+     One em is 1/100 of the remote's width. It lies on a plane tipped away from you, so its far end points at the screen.
+     It is a late-1990s TV/VCR remote, to match the set: chunky charcoal body, rubber keys, volume and channel rockers, arrow keys
+     around a round one, tape keys. Seb's reference picture (~/Notes/sebscr.im/remote-reference.png) is a 2010s digital-TV remote;
+     its outline and order of parts are kept, its modern keys (guide, colored text keys, picture-in-picture) are not.
+     Finish (Seb): not shiny; subdued and worn. */
   html.off, html.off * { cursor: pointer !important; }
   #remote { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; filter: drop-shadow(0 1.2vh 2vh #000c); }
   #remote .aim { position: absolute; inset: 0; perspective: 120vh; perspective-origin: 50% 30%; }
@@ -298,44 +302,61 @@
   #remote .hand { transform-origin: 60% 115%; }
   @keyframes hold { 30% { transform: translate3d(.35vh, -.5vh, 0) rotateZ(.45deg); } 65% { transform: translate3d(-.3vh, .3vh, 0) rotateZ(-.35deg); } }
   .rc {
-    position: absolute; left: 50%; bottom: -46vh; margin-left: 9vh; width: 34vh; height: 120vh; font-size: .34vh; box-sizing: border-box; padding-top: 10em;
+    position: absolute; left: 50%; bottom: -46vh; margin-left: 9vh; width: 36vh; height: 118vh; font-size: .36vh; box-sizing: border-box; padding-top: 10em;
     transform-origin: 50% 100%; transform: rotateX(52deg) rotateZ(-11deg); transform-style: preserve-3d;
-    border-radius: 9em 9em 14em 14em; background: linear-gradient(180deg, #29292d, #1b1b1e 28%, #141416);
-    box-shadow: inset 0 0 0 .5em #0b0b0c, inset 0 1.4em 1em -.7em #ffffff2e, inset 1.1em 0 1em -.8em #ffffff17, inset -1.1em 0 1.2em -.6em #000;
+    border-radius: 11em 11em 16em 16em;
+    /* matte and worn, not glossy: grain, a few hairline scratches, and paler patches where a hand has rubbed the edges and the middle */
+    background: var(--grain),
+      linear-gradient(104deg, transparent 49.6%, #ffffff12 49.8%, transparent 50.1%) 18% 9% / 46% 12% no-repeat,
+      linear-gradient(81deg, transparent 49.6%, #ffffff0e 49.8%, transparent 50.1%) 80% 34% / 38% 9% no-repeat,
+      linear-gradient(118deg, transparent 49.5%, #0000004d 49.8%, transparent 50.2%) 30% 52% / 52% 7% no-repeat,
+      linear-gradient(96deg, transparent 49.6%, #ffffff0f 49.8%, transparent 50.1%) 60% 70% / 44% 10% no-repeat,
+      radial-gradient(ellipse 22% 30% at 0% 44%, #8a877f2e, transparent), radial-gradient(ellipse 22% 26% at 100% 50%, #8a877f29, transparent),
+      radial-gradient(ellipse 60% 9% at 50% 0%, #8a877f30, transparent), radial-gradient(ellipse 36% 22% at 52% 36%, #8a877f14, transparent),
+      linear-gradient(180deg, #302f2e, #262524 30%, #1e1d1d);
+    box-shadow: inset 0 0 0 .5em #121211, inset 0 1.2em 1em -.8em #ffffff12, inset -1.1em 0 1.2em -.6em #0009;
   }
   /* when the set comes on, its light falls on the far end of the remote */
   .rc::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s .2s;
-    background: linear-gradient(180deg, #c8d8ff38, transparent 50%); }
+    background: linear-gradient(180deg, #c8d8ff24, transparent 45%); }
   #remote.lit .rc::after { opacity: 1; }
-  .rc .wall { position: absolute; top: 8em; bottom: 12em; width: 7em; background: linear-gradient(180deg, #101012, #050506); }
+  .rc .wall { position: absolute; top: 8em; bottom: 12em; width: 7em; background: linear-gradient(180deg, #151514, #080808); }
   .rc .wall.l { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
   .rc .wall.r { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
   .rc .g { display: grid; justify-content: center; }
   .rc .g3 { grid-template-columns: repeat(3, 17em); grid-auto-rows: 10em; gap: 4.5em 11em; margin-bottom: 4.5em; }
   .rc .g4 { grid-template-columns: repeat(4, 15em); grid-auto-rows: 7em; gap: 5.5em 6em; margin-bottom: 5.5em; }
-  .rc .k { display: grid; place-items: center; font: 700 6.2em/1 Arial, Helvetica, sans-serif; color: #f1f1f3; border-radius: .42em;
-    background: linear-gradient(#37373c, #222225); box-shadow: 0 .14em .12em #000c, inset 0 .09em .05em #ffffff2b; }
-  .rc .k.s { font-size: 3em; border-radius: .85em; box-shadow: 0 .3em .25em #000c, inset 0 .18em .1em #ffffff2b; }
-  .rc .k.red { background: #c2202b; } .rc .k.grn { background: #17806a; } .rc .k.yel { background: #e2c53a; } .rc .k.blu { background: #2f6fc2; }
+  /* rubber keys: dull, but they stand up off the body. Each has a side wall on the edge facing you (the first shadow, solid), a
+     shadow on the body past it, a soft rounded top (paler far edge, shaded near edge). No gloss.
+     The print has faded, most on the keys a thumb lands on (--w: how much of the print is left). */
+  .rc .k { display: grid; place-items: center; font: 700 6.2em/1 Arial, Helvetica, sans-serif; color: rgb(205 202 190 / var(--w, .78)); border-radius: .42em;
+    background: linear-gradient(#454442, #333231 45%, #2b2a29); box-shadow: 0 .2em 0 #131312, 0 .36em .26em #000c, inset 0 .07em .03em #ffffff24, inset 0 -.1em .1em #00000066; }
+  .rc .k.s { font-size: 3em; border-radius: .85em; box-shadow: 0 .41em 0 #131312, 0 .74em .54em #000c, inset 0 .14em .06em #ffffff24, inset 0 -.2em .2em #00000066; }
+  .rc .g3 .k:nth-child(3n + 2) { --w: .6; } .rc .g3 .k:nth-child(5) { --w: .42; } .rc .k.rk { --w: .4; background: linear-gradient(#4a4947, #343332 50%, #2c2b2a); }
+  .rc .nav .k.ar { --w: .5; } .rc .g3 .k:nth-child(7n + 1) { --w: .68; }
+  .rc .k.rec { color: rgb(214 84 76 / .8); }
+  /* volume and channel: tall rockers, two rows high */
+  .rc .k.rk { grid-row: span 2; border-radius: 2.6em; grid-template-rows: 1fr auto 1fr; }
+  .rc .k.rk i { font-style: normal; font-size: 1.25em; }
   .rc .tx { place-self: center; width: 3em; height: 3em; border-radius: 50%; background: #3a0c0e; box-shadow: inset 0 0 .6em #000; }
   #remote.lit .tx { animation: tx .32s steps(1) 1; }
   @keyframes tx { 0%, 50% { background: #ff5a55; box-shadow: 0 0 3em 1em #ff3b3bcc; } 30%, 80% { background: #3a0c0e; box-shadow: none; } }
-  .rc .pwr { pointer-events: auto; display: grid; place-items: center; border-radius: 2.6em; background: linear-gradient(#f2383f, #b3121c);
-    box-shadow: 0 .9em .7em #000c, inset 0 .6em .3em -.1em #ffffff66; animation: beckon 1.5s ease-in-out infinite; transition: transform .06s, filter .06s; }
-  .rc .pwr svg { width: 7.4em; height: 7.4em; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; }
-  @keyframes beckon { 50% { filter: brightness(1.55); box-shadow: 0 .9em .7em #000c, inset 0 .6em .3em -.1em #ffffff66, 0 0 6em 2.2em #ff3b44dd, 0 0 20em 8em #ff2b3480; } }
+  .rc .pwr { pointer-events: auto; display: grid; place-items: center; border-radius: 2.6em; background: linear-gradient(#c23a36, #a62a29 50%, #8f2222);
+    box-shadow: 0 1.25em 0 #4f1211, 0 2.2em 1.6em #000c, inset 0 .4em .2em #ffffff2e, inset 0 -.6em .6em #0000004d; animation: beckon 1.5s ease-in-out infinite; transition: transform .06s, filter .06s; }
+  .rc .pwr span { font: 700 3em/1 Arial, Helvetica, sans-serif; color: #f3e6dcb8; letter-spacing: .03em; }
+  @keyframes beckon { 50% { filter: brightness(1.7) saturate(1.3); box-shadow: 0 1.25em 0 #7a1a18, 0 2.2em 1.6em #000c, inset 0 .4em .2em #ffffff2e, inset 0 -.6em .6em #0000004d, 0 0 5em 1.8em #ff3b44c4, 0 0 18em 7em #ff2b3466; } }
   #remote.lit .pwr { animation: none; }
-  .rc .pwr.down { transform: translateZ(-1.4em) scale(.95); filter: brightness(.7); }
+  .rc .pwr.down { transform: translateY(.9em); filter: brightness(.72); box-shadow: 0 .35em 0 #4f1211, 0 .8em .7em #000c, inset 0 .4em .2em #ffffff2e, inset 0 -.6em .6em #0000004d; }
   .rc .nav { position: relative; height: 64em; margin: 1.5em 0 6em; }
   .rc .nav .k { position: absolute; width: 7em; height: 3em; }
   .rc .nav .k:nth-child(1) { left: 4.5em; top: 0; } .rc .nav .k:nth-child(2) { right: 4.5em; top: 0; }
   .rc .nav .k:nth-child(3) { left: 4.5em; bottom: 0; } .rc .nav .k:nth-child(4) { right: 4.5em; bottom: 0; }
-  .rc .dpad { position: absolute; left: 50%; top: 50%; width: 48em; height: 48em; margin: -24em; border-radius: 50%; display: grid; place-items: center;
-    background: radial-gradient(circle at 50% 30%, #707076, #4a4a50); box-shadow: 0 1em .9em #000c, inset 0 .7em .5em -.2em #ffffff45; }
-  .rc .dpad i { position: absolute; left: 50%; top: 50%; margin: -2.4em; border: 2.4em solid transparent; border-bottom-color: #eeeef0; transform: rotate(var(--a)) translateY(-19.5em); }
-  .rc .dpad b { width: 19em; height: 19em; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#303034, #1c1c1f); box-shadow: 0 .5em .5em #000a, inset 0 .4em .3em -.1em #ffffff30; }
-  .rc .dpad b span { font: 700 5.4em/1 Arial, Helvetica, sans-serif; color: #f1f1f3; }
-  .rc .rlogo { display: block; width: 44em; margin: 6em auto 0; opacity: .8; }
+  /* four arrow keys around a round one */
+  .rc .nav .k.ar { left: 50%; top: 50%; right: auto; bottom: auto; width: 4.6em; height: 4.6em; margin: -2.3em; border-radius: 1.1em; transform: translate(var(--x, 0), var(--y, 0)); }
+  .rc .nav .k.sel { left: 50%; top: 50%; right: auto; bottom: auto; width: 5.4em; height: 5.4em; margin: -2.7em; border-radius: 50%; background: linear-gradient(#66635f, #524f4c 50%, #45423f); --w: .55; }
+  .rc .vcr { margin: 4em 13.5em 4em; padding-bottom: 1.2em; border-bottom: .5em solid #c9c6ba70; text-align: center; }
+  .rc .vcr span { color: #c9c6ba99; font: 700 3.6em/1 Arial, Helvetica, sans-serif; letter-spacing: .12em; }
+  .rc .rlogo { display: block; width: 44em; margin: 6em auto 0; opacity: .45; filter: saturate(.3); }
   @media (max-aspect-ratio: 1/1) {
     #remote { display: none; }
     .room { justify-content: flex-start; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
@@ -423,9 +444,8 @@
       </div>
     </div>
   </div>
+<div id="remote"><div class="aim"><div class="sway"><div class="hand"><div class="rc"><i class="wall l"></i><i class="wall r"></i><div class="g g3"><span class="k s" aria-hidden="true">MUTE</span><b class="tx"></b><button class="pwr" aria-label="Turn on the TV"><span aria-hidden="true">POWER</span></button></div><div class="g g3" aria-hidden="true"><span class="k">1</span><span class="k">2</span><span class="k">3</span><span class="k">4</span><span class="k">5</span><span class="k">6</span><span class="k">7</span><span class="k">8</span><span class="k">9</span><span class="k s">RECALL</span><span class="k">0</span><span class="k s">ENTER</span></div><div class="g g3" aria-hidden="true"><span class="k s rk"><i>&#9650;</i>VOL<i>&#9660;</i></span><span class="k s">TV/VIDEO</span><span class="k s rk"><i>&#9650;</i>CH<i>&#9660;</i></span><span class="k s">SLEEP</span></div><div class="nav" aria-hidden="true"><span class="k s">MENU</span><span class="k s">DISPLAY</span><span class="k s">MTS</span><span class="k s">CC</span><span class="k s ar" style="--y:-5.6em">&#9650;</span><span class="k s ar" style="--x:5.6em">&#9654;</span><span class="k s ar" style="--y:5.6em">&#9660;</span><span class="k s ar" style="--x:-5.6em">&#9664;</span><span class="k s sel">SEL</span></div><p class="vcr" aria-hidden="true"><span>VCR</span></p><div class="g g3" aria-hidden="true"><span class="k s">&#9664;&#9664;</span><span class="k s">PLAY</span><span class="k s">&#9654;&#9654;</span><span class="k s rec">REC</span><span class="k s">STOP</span><span class="k s">PAUSE</span></div><svg class="rlogo" viewBox="0 0 218 36" aria-hidden="true"><use href="#badge"/></svg></div></div></div></div></div>
 </div>
-
-<div id="remote"><div class="aim"><div class="sway"><div class="hand"><div class="rc"><i class="wall l"></i><i class="wall r"></i><div class="g g3"><span class="k s" aria-hidden="true">MUTE</span><b class="tx"></b><button class="pwr" aria-label="Turn on the TV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8.5M7.2 6.8a7.3 7.3 0 1 0 9.6 0"/></svg></button></div><div class="g g3" aria-hidden="true"><span class="k">1</span><span class="k">2</span><span class="k">3</span><span class="k">4</span><span class="k">5</span><span class="k">6</span><span class="k">7</span><span class="k">8</span><span class="k">9</span><span class="k s">-/--</span><span class="k">0</span><span class="k s">LAST</span><span class="k s">VOL +</span><span class="k s">INPUT</span><span class="k s">CH +</span><span class="k s">VOL &minus;</span><span class="k s">INFO</span><span class="k s">CH &minus;</span></div><div class="nav" aria-hidden="true"><span class="k s">MENU</span><span class="k s">GUIDE</span><span class="k s">RETURN</span><span class="k s">EXIT</span><div class="dpad"><i style="--a:0deg"></i><i style="--a:90deg"></i><i style="--a:180deg"></i><i style="--a:270deg"></i><b><span>OK</span></b></div></div><div class="g g4" aria-hidden="true"><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k red"></span><span class="k grn"></span><span class="k yel"></span><span class="k blu"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span></div><svg class="rlogo" viewBox="0 0 218 36" aria-hidden="true"><use href="#badge"/></svg></div></div></div></div></div>
 
 <audio id="music" src="music.mp3?v=2" preload="none"></audio>
 <script>
@@ -796,16 +816,17 @@ function electricField(R) {
     /* backgrounds are dimmed by the seed's gain so text stays readable; the cube term lets only the bolt cores climb back to full brightness */
     for (let i = 0; i < N; i++) { let v = V[i]; if (v > 1) v = 1; let f = (v * g + (1 - g) * v * v * v) * 3; if (f > 2.997) f = 2.997; const k = f | 0; dst[i] = pal[k + (f - k > TH[i] ? 1 : 0)]; } };
 }
-/* Vector graphics, the kind an old line-drawing display made: glowing wireframes in 3D, drawn the way the other backgrounds are
-   (four shades, dithered). Four kinds: a spinning solid (sometimes with a second one inside), a torus or a globe, a flight over a
-   wire landscape, and a flight through a twisting row of gates. Lines are stamped into a brightness picture that fades a little
-   every update (the afterglow); near lines are bright with a glow, far ones thin and dim. Unlike the electricity, the picture
-   depends only on the clock: no dice at run time. */
+/* The screensaver family, drawn the way the other backgrounds are (four shades, dithered). Four kinds: a spinning wire solid
+   (sometimes with a second one inside), bouncing polygons that leave echoes (after the old Windows screensaver), a lava lamp,
+   and a flight through a twisting row of gates. Lines are stamped into a brightness picture that fades a little every update
+   (the afterglow); near lines are bright with a glow, far ones thin and dim. Unlike the electricity, the picture depends only
+   on the clock: no dice at run time.
+   Seb wants Y2K here, not synthwave: a wire landscape with hills and a wire torus/globe were tried in this family and taken out. */
 function vectorField(R) {
   const N = W * H, g = gain, pal = Uint32Array.from(pal32), ri = n => Math.floor(R() * n), TAU = Math.PI * 2, U = Math.min(W / 320, H / 240);
   const TH = new Float64Array(N), BASE = new Float32Array(N).fill(.04), V = new Float32Array(N);
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) TH[i] = dmode === 0 ? BAYER[(y & 3) << 2 | (x & 3)] : dmode === 1 ? ((x & 1) ? .3 : .7) : (((x + y) & 1) ? .3 : .7);
-  const style = ['solid', 'mesh', 'terrain', 'gates'][ri(4)]; fieldKind = 'vector:' + style;
+  const style = ['solid', 'mystify', 'lava', 'gates'][ri(4)]; fieldKind = 'vector:' + style;
   /* the dot a line is drawn with: a full-bright middle and a faint ring of glow around it */
   const B = new Float32Array(25); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const d = Math.hypot(dx, dy); B[(dy + 2) * 5 + dx + 2] = d < .8 ? 1 : Math.max(0, .62 * Math.pow(1 - d / 2.7, 1.5)); }
   /* a straight line at brightness pw (0..1). It is cut to the screen first, so a line that runs far off the edge costs nothing extra.
@@ -832,11 +853,11 @@ function vectorField(R) {
     for (let q = 0; q < s.e.length; q += 2) { const a = s.e[q] * 3, b = s.e[q + 1] * 3; line(P[a], P[a + 1], P[b], P[b + 1], (P[a + 2] + P[b + 2]) / 2); }
     if (dots) for (let i = 0; i < P.length; i += 3) line(P[i], P[i + 1], P[i], P[i + 1], Math.min(1, P[i + 2] + .25)); };
   let draw;
-  if (style === 'solid' || style === 'mesh') {
+  if (style === 'solid') {
     const cx = W * (.36 + R() * .28), cy = H * (.46 + R() * .12), size = (56 + R() * 22) * U, sgn = () => R() < .5 ? -1 : 1;
     const wx = (.3 + R() * .5) * sgn(), wy = (.3 + R() * .5) * sgn(), wz = (.08 + R() * .25) * sgn(), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU];
     let outer, inner = null;
-    if (style === 'solid') {
+    {
       /* the regular solids: corners from a few numbers with every mix of signs, lines between the corners that sit closest together */
       const PHI = (1 + Math.sqrt(5)) / 2, cyc = (a, b, c) => [[a, b, c], [c, a, b], [b, c, a]];
       const signs = p => { const out = new Map(); for (let m = 0; m < 8; m++) { const q = p.map((c, k) => c * (m >> k & 1 ? -1 : 1) + 0); out.set(q.join(), q); } return [...out.values()]; };
@@ -846,33 +867,32 @@ function vectorField(R) {
         for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (d(pts[i], pts[j]) < near * 1.01) pairs.push([i, j]);
         return shape(pts, pairs); };
       const k = ri(4); outer = solid(k); if (R() < .6) inner = solid((k + 1 + ri(3)) % 4);
-    } else if (ri(2)) { /* torus */
-      const NU = 18, NV = 9, pts = [], pairs = [];
-      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const u = i / NU * TAU, w = j / NV * TAU, rr = .68 + .32 * Math.cos(w); pts.push([rr * Math.cos(u), rr * Math.sin(u), .32 * Math.sin(w)]); pairs.push([i * NV + j, ((i + 1) % NU) * NV + j], [i * NV + j, i * NV + (j + 1) % NV]); }
-      outer = shape(pts, pairs);
-    } else { /* globe: rings of latitude, lines of longitude, two poles */
-      const NU = 12, NV = 7, pts = [], pairs = [];
-      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const u = i / NU * TAU, lat = (j + 1) / (NV + 1) * Math.PI - Math.PI / 2; pts.push([Math.cos(lat) * Math.cos(u), Math.sin(lat), Math.cos(lat) * Math.sin(u)]); pairs.push([i * NV + j, ((i + 1) % NU) * NV + j], [i * NV + j, j + 1 < NV ? i * NV + j + 1 : NU * NV + 1]); if (!j) pairs.push([i * NV, NU * NV]); }
-      pts.push([0, -1, 0], [0, 1, 0]); outer = shape(pts, pairs);
     }
     stars(40, H); glow(cx, cy, size * 1.3, .16);
     draw = t => { const ox = cx + Math.sin(t * .31 + ph[3]) * W * .05, oy = cy + Math.sin(t * .23 + ph[4]) * H * .04;
-      turn(t * wx + ph[0], t * wy + ph[1], t * wz + ph[2]); wire(outer, size, ox, oy, style === 'solid');
+      turn(t * wx + ph[0], t * wy + ph[1], t * wz + ph[2]); wire(outer, size, ox, oy, true);
       if (inner) { turn(ph[1] - t * wy * 1.3, ph[0] + t * wx * 1.4, ph[2]); wire(inner, size * .42, ox, oy, true); } };
-  } else if (style === 'terrain') {
-    /* a grid of points on the ground, half a unit apart sideways and .75 apart in depth, that we fly over. The ground is flat down the middle and
-       rises into hills at the sides. Each row keeps its hills as it comes closer: its height is worked out from where it is in the
-       world (zw), not from where it is on screen. */
-    const hy = Math.floor(H * (.34 + R() * .1)), F = W * .8, ch = 1 + R() * .3, NZ = 14, NX = 29, dz = .75, zn = .5, zf = zn + NZ * dz, sp = 1.4 + R() * 1.6, amp = 1.3 + R() * .9, val = .35 + R() * .6, cx = W * (.42 + R() * .16), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU];
-    const SX = new Float64Array(NZ * NX), SY = new Float64Array(NZ * NX), PW = new Float64Array(NZ);
-    const hgt = (x, zw) => { const a = Math.abs(x); let k = a < val ? 0 : (a - val) / 1.7; if (k > 1) k = 1; k = k * k * (3 - 2 * k);
-      return amp * k * (.62 + .38 * Math.sin(x * 1.3 + zw * .9 + ph[0])) * (.75 + .25 * Math.sin(zw * .6 + x * .4 + ph[1])) + .1 * Math.sin(x * 2.1 + ph[2]) * Math.sin(zw * 1.7 + ph[3]); };
-    stars(36, hy);
-    for (let y = 0, i = 0; y < H; y++) { const e = (y - hy) / (H * .07), v = .05 + .2 * Math.exp(-e * e); for (let x = 0; x < W; x++, i++) if (v > BASE[i]) BASE[i] = v; }
-    draw = t => { const q = t * sp / dz, fl = Math.floor(q), fr = q - fl;
-      for (let k = 0; k < NZ; k++) { const z = zn + (k + 1 - fr) * dz, zw = (k + 1 + fl) * dz, f = F / z; let pw = 1.12 - z / zf; pw = pw > 1 ? 1 : pw < 0 ? 0 : pw; PW[k] = pw * Math.sqrt(pw);
-        for (let i = 0; i < NX; i++) { const x = (i - (NX - 1) / 2) * .5; SX[k * NX + i] = cx + x * f; SY[k * NX + i] = hy + (ch - hgt(x, zw)) * f; } }
-      for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { const j = k * NX + i; if (i + 1 < NX) line(SX[j], SY[j], SX[j + 1], SY[j + 1], PW[k]); if (k + 1 < NZ) line(SX[j], SY[j], SX[j + NX], SY[j + NX], (PW[k] + PW[k + 1]) / 2); } };
+  } else if (style === 'mystify') {
+    /* two four-cornered shapes whose corners each drift in a straight line and bounce off the edges of the screen; each shape is
+       drawn again where it was a moment ago, five times over and dimmer each time, so it drags a fan of echoes behind it */
+    const tri = x => { x %= 2; if (x < 0) x += 2; return x < 1 ? x : 2 - x; }, sgn = () => R() < .5 ? -1 : 1;
+    const polys = [0, 1].map(() => Array.from({ length: 4 }, () => [R() * 2, (.07 + R() * .1) * sgn(), R() * 2, (.07 + R() * .1) * sgn()]));
+    draw = t => { for (const P of polys) for (let e = 5; e >= 0; e--) { const tt = t - e * .24, pw = e ? .62 - e * .08 : 1;
+      for (let j = 0; j < 4; j++) { const a = P[j], b = P[(j + 1) % 4]; line(tri(a[0] + a[1] * tt) * (W - 1), tri(a[2] + a[3] * tt) * (H - 1), tri(b[0] + b[1] * tt) * (W - 1), tri(b[2] + b[3] * tt) * (H - 1), pw); } } };
+  } else if (style === 'lava') {
+    /* a lava lamp: a few soft blobs that rise and sink and melt into each other where they meet. Every dot adds up how close it is
+       to each blob; near a blob the total is high and the dot is bright. Worked out for every second dot each way, then doubled up. */
+    const n = 5 + ri(3), w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2), DX = new Float32Array(n * w2), DY = new Float32Array(n * h2);
+    const balls = Array.from({ length: n }, () => ({ x: W * (.15 + R() * .7), ax: W * (.04 + R() * .1), wx: .1 + R() * .25, px: R() * TAU, wy: .12 + R() * .22, py: R() * TAU, r: (15 + R() * 15) * U }));
+    BASE.fill(0);
+    draw = t => {
+      for (let b = 0; b < n; b++) { const B = balls[b], bx = B.x + Math.sin(t * B.wx + B.px) * B.ax, by = H * (.5 + .46 * Math.sin(t * B.wy + B.py)), k = 1 / (B.r * B.r);
+        for (let x = 0; x < w2; x++) { const d = x * 2 - bx; DX[b * w2 + x] = d * d * k; }
+        for (let y = 0; y < h2; y++) { const d = y * 2 - by; DY[b * h2 + y] = d * d * k + .02; } }
+      for (let y = 0; y < h2; y++) { const r0 = y * 2 * W, two = y * 2 + 1 < H;
+        for (let x = 0; x < w2; x++) { let f = 0; for (let b = 0; b < n; b++) f += 1 / (DX[b * w2 + x] + DY[b * h2 + y]);
+          let v = f * f * .42; if (v > .84) v = .84; else if (v < .05) v = .05; /* capped below full: a blob is a dithered mix of the two top shades, not a flat glare behind the text */
+          const i = r0 + x * 2; V[i] = v; if (x * 2 + 1 < W) V[i + 1] = v; if (two) { V[i + W] = v; if (x * 2 + 1 < W) V[i + W + 1] = v; } } } };
   } else {
     /* gates: flat many-sided frames, 1.15 apart along a winding path, each turned a little more than the one before, with dim rails
        from corner to corner. We fly along the path, so the nearest gate always opens around us. */
