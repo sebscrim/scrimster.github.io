@@ -1372,6 +1372,8 @@ addEventListener('keydown', e => {
 });
 tall.addEventListener('change', () => { if (S) build(S.seed); });
 for (const [label, url] of LINKS) { const a = document.createElement('a'); a.href = url; a.textContent = label; document.getElementById('sr').append(a, ' '); }
+/* typing a new #seed into the address bar doesn't reload the page, so tune to it here */
+addEventListener('hashchange', () => { const h = parseInt(location.hash.slice(1), 10); if (S && Number.isFinite(h) && h !== S.seed) build(h); });
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed); }, 150); });
 const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee', '20px "Jersey 10"'];
