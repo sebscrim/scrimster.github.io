@@ -1225,7 +1225,7 @@ let chAt = 0, S = null, sel = 0, hover = -1, staticUntil = 0, crtOn = 1; let clo
 /* ---------- channel surfing at switch-on ----------
    The set doesn't open on your seed. It flips through a few others first, each with a different kind of background and each staying
    a little longer than the last, then lands on yours: a quick look at what the seeds can do. Any key, click or tap skips to the
-   landing. `surf` is null once landed. Reduced motion, tools and tests (powerOn(true)) go straight to the seed. */
+   landing. `surf` is null once landed. The phone, reduced motion, tools and tests (powerOn(true)) go straight to the seed. */
 let surf = null;
 const SURF = [360, 440, 560, 740]; /* ms each passing seed stays up */
 /* which background a seed gets, without building it: the same random number build() hands to makeField (the 11th drawn) */
@@ -1772,7 +1772,7 @@ addEventListener('keydown', e => {
   ACT[act]();
   e.preventDefault();
 });
-tall.addEventListener('change', () => { if (S) build(S.seed, !!surf); });
+tall.addEventListener('change', () => { if (!S) return; if (surf && tall.matches) land(); else build(S.seed, !!surf); });
 for (const [label, url] of [...LINKS, ...PROJECTS.filter(p => p[2]).map(p => [p[0], p[2]])]) { const a = document.createElement('a'); a.href = url; a.textContent = label; document.getElementById('sr').append(a, ' '); }
 /* typing a new #seed into the address bar doesn't reload the page, so tune to it here */
 addEventListener('hashchange', () => { const h = parseInt(location.hash.slice(1), 10); if (S && Number.isFinite(h) && h !== S.seed) build(h); });
@@ -1821,7 +1821,7 @@ Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), new Promise(r
   const nav = performance.getEntriesByType('navigation')[0], refreshed = nav && nav.type === 'reload';
   let h = refreshed ? NaN : parseInt(location.hash.slice(1), 10); if (!refreshed && !Number.isFinite(h)) { try { h = parseInt(sessionStorage.getItem('seed'), 10); } catch (e) {} }
   const to = Number.isFinite(h) ? h : Math.floor(Math.random() * 100000);
-  if (calm) build(to); else { surf = { target: to, n: 0, at: 0, seen: [fieldFamily(to)] }; build(surfSeed(), true); }
+  if (calm || tall.matches) build(to); else { surf = { target: to, n: 0, at: 0, seen: [fieldFamily(to)] }; build(surfSeed(), true); }
   requestAnimationFrame(frame);
 });
 </script>
