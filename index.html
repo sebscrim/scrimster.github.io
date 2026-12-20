@@ -1170,9 +1170,9 @@ function pinSmiley(P) { const c = mk(19, 19), x = c.getContext('2d'); x.beginPat
 /* menu entries in order: [label, what the panel shows] */
 const MENU = [['ABOUT', 'about'], ['PROJECTS', 'projects'], ['CLICK HERE!!!', 'links']];
 const SECTIONS = MENU.map(m => m[0]);
-/* name, one line about it, and a link if there is something public to open. Five fit the panel, each with a one-line description. */
+/* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
 const PROJECTS = [['THIS', "you're looking at it"], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
-  ['GEM ANALYZER', 'ml that sorts gemstones'], ['HOLLY JOLLY CRAFT', 'christmas minecraft server']];
+  ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
 const ABOUT = ["hi, i'm seb.", '', 'i made the song too. u like it?'];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear']];
 const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY FOR MORE', 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
@@ -1759,7 +1759,9 @@ let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed); }, 150); });
 const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee', '20px "Jersey 10"'];
 Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 4000))]).then(() => {
-  let h = parseInt(location.hash.slice(1), 10); if (!Number.isFinite(h)) { try { h = parseInt(sessionStorage.getItem('seed'), 10); } catch (e) {} }
+  /* A refresh tunes to a new random seed. Opening a link with #seed, or coming back with the back button, keeps that seed. */
+  const nav = performance.getEntriesByType('navigation')[0], refreshed = nav && nav.type === 'reload';
+  let h = refreshed ? NaN : parseInt(location.hash.slice(1), 10); if (!refreshed && !Number.isFinite(h)) { try { h = parseInt(sessionStorage.getItem('seed'), 10); } catch (e) {} }
   build(Number.isFinite(h) ? h : Math.floor(Math.random() * 100000));
   requestAnimationFrame(frame);
 });
