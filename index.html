@@ -244,7 +244,12 @@
   .key.r button { position: absolute; right: 0; width: 58%; display: grid; place-items: center; }
   .key.r .sound { top: 0; height: 43%; color: #303238; }
   .key.r [data-act="fx"] { bottom: 0; height: 57%; color: #8b2922; }
-  .key.r button:active { background: #0002; }
+  /* the pressed look fills the whole part of the key above or below the slanted groove (.key.r::before), not the button's rectangle:
+     a big sheet whose one edge lies on the groove's line and turns with it, cut to the key's outline by .key's overflow */
+  .key.r button::after { content: ''; position: absolute; left: -100%; right: -20%; pointer-events: none; transform: rotate(-8deg); }
+  .key.r .sound::after { top: -100%; bottom: calc(2.33% - .14em); transform-origin: 66.6% 100%; }
+  .key.r [data-act="fx"]::after { top: calc(.14em - 1.754%); bottom: -100%; transform-origin: 66.6% 0; }
+  .key.r button:active::after { background: #0003; }
   .key.r button:focus-visible { outline: .6em solid #154eab; outline-offset: -1em; border-radius: 50%; }
   .key.r span { display: block; width: auto; color: inherit; }
   .key.r span::before { display: none; }
