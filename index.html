@@ -1822,11 +1822,14 @@ else {
     const o = t => (t - 440) / D;
     /* the hand: a small dip with the wind-up, then a slow, steady withdrawal. It comes in from the bottom right corner, so the spin
        leans that way (the remote's plane rolled over to the left, its middle further right) and it leaves toward that corner */
-    hand.animate([{ transform: 'translate3d(0, 0, 0) rotateZ(0deg)', offset: 0, easing: 'ease-in-out' },
-      { transform: 'translate3d(-1vh, 2.5vh, 0) rotateZ(-2deg)', offset: o(WIND), easing: 'ease-in-out' },
-      { transform: 'translate3d(10vh, -4vh, 0) rotateZ(-14deg)', offset: o(1150), easing: 'ease-in-out' }, /* brought up just enough that its middle sits near the bottom edge: the spin is seen to turn about the middle, and the edge still cuts a piece off */
-      { transform: 'translate3d(13vh, -1vh, 0) rotateZ(-16deg)', offset: o(2050), easing: 'cubic-bezier(.45, 0, .85, .55)' }, /* held there, turning in place, then backed out */
-      { transform: 'translate3d(60vh, 98vh, 0) rotateZ(-27deg)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
+    hand.animate([{ transform: 'translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg)', offset: 0, easing: 'ease-in-out' },
+      { transform: 'translate3d(-1vh, 2.5vh, 0) rotateZ(-2deg) rotateX(0deg)', offset: o(WIND), easing: 'ease-in-out' },
+      /* off to the right and at an angle, not square in front of the viewer: the plane of the spin is rolled well over to the left and
+         tipped further back, so it is seen as a slanted, narrow ellipse rising to the right. Its middle is just under the bottom edge,
+         near the corner: both ends are seen going round, and the edges still cut a piece off */
+      { transform: 'translate3d(26vh, 5vh, 0) rotateZ(-36deg) rotateX(9deg)', offset: o(1150), easing: 'ease-in-out' },
+      { transform: 'translate3d(29vh, 8vh, 0) rotateZ(-38deg) rotateX(9deg)', offset: o(2050), easing: 'cubic-bezier(.45, 0, .85, .55)' }, /* held there, turning in place, then backed out */
+      { transform: 'translate3d(72vh, 96vh, 0) rotateZ(-46deg) rotateX(9deg)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
   };
   addEventListener('click', e => { if (!powered) press(e); }, true);
   addEventListener('keydown', e => { if (!powered && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) press(e); }, true);
