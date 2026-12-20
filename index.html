@@ -745,47 +745,74 @@ const CRITTERS = {
   invader: { col: null, f: [[
     '..X.....X..', '...X...X...', '..XXXXXXX..', '.XXKXXXKXX.', 'XXXXXXXXXXX', 'X.XXXXXXX.X', 'X.X.....X.X', '...XX.XX...'], [
     '..X.....X..', 'X..X...X..X', 'X.XXXXXXX.X', 'XXXKXXXKXXX', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..X.....X..', '.X.......X.']] },
-  smiley: { col: '#ffd23a', f: [[
-    '..XXXXXX..', '.XXXXXXXX.', 'XXKXXXXKXX', 'XXKXXXXKXX', 'XXXXXXXXXX', 'XKXXXXXXKX', 'XXKXXXXKXX', '.XXKKKKXX.', '..XXXXXX..'], [
-    '..XXXXXX..', '.XXXXXXXX.', 'XXKXXXXKXX', 'XXKXXXXKXX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XKXXXXXXKX', '.XKKKKKKX.', '..XXXXXX..']],
-    b: ['..XXXXXX..', '.XXXXXXXX.', 'XXKXXXXXXX', 'XXKXXXKKKX', 'XXXXXXXXXX', 'XKXXXXXXKX', 'XXKXXXXKXX', '.XXKKKKXX.', '..XXXXXX..'] },
-  shades: { col: '#ffd23a', f: [[
-    '..XXXXXX..', '.XXXXXXXX.', 'KKKKKKKKKK', 'XKWKKKWKKX', 'XKKKXXKKKX', 'XXXXXXXXXX', 'XXXXXXXKXX', '.XXXKKKXX.', '..XXXXXX..'], [
-    '..XXXXXX..', '.XXXXXXXX.', 'KKKKKKKKKK', 'XKKWKKKWKX', 'XKKKXXKKKX', 'XXXXXXXXXX', 'XXXXXXXKXX', '.XXXKKKXX.', '..XXXXXX..']] },
-  cat: { col: '#ffb066', acc: '#ff7fb0', f: [
-    ['.X........X.', '.XX......XX.', '.XPX....XPX.', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XXKKXXXXKKXX', 'XXXXXPPXXXXX', 'XXXXXXXXXXXX', '.XXXKKKKXXX.', '..XXXXXXXX..'],
-    ['..........X.', '.X.......XX.', '.XX.....XPX.', '.XPXXXXXXXX.', 'XXXXXXXXXXXX', 'XXKKXXXXKKXX', 'XXXXXPPXXXXX', 'XXXXXXXXXXXX', '.XXXKKKKXXX.', '..XXXXXXXX..']],
-    b: ['.X........X.', '.XX......XX.', '.XPX....XPX.', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XKKKXXXXKKKX', 'XXXXXPPXXXXX', 'XXXXXXXXXXXX', '.XXXKKKKXXX.', '..XXXXXXXX..'] },
-  dog: { col: '#e8c08a', acc: '#8a5a2a', f: [
-    ['..XXXXXXXX..', 'AAXXXXXXXXAA', 'AAXXKXXKXXAA', 'AAXKKXXKKXAA', 'AAXXXXXXXXAA', '.AXXXKKXXXA.', '..XXKXXKXX..', '..XXXXXXXX..', '....XPPX....', '.....PP.....'],
-    ['..XXXXXXXX..', 'AAXXXXXXXXAA', 'AAXXKXXKXXAA', 'AAXKKXXKKXAA', 'AAXXXXXXXXAA', '.AXXXKKXXXA.', '..XXKXXKXX..', '..XXXPPXXX..', '....XPPX....', '............']],
-    b: ['..XXXXXXXX..', 'AAXXXXXXXXAA', 'AAXXXXXXXXAA', 'AAKKKXXKKKAA', 'AAXXXXXXXXAA', '.AXXXKKXXXA.', '..XXKXXKXX..', '..XXXXXXXX..', '....XPPX....', '.....PP.....'] },
-  bunny: { col: '#f4f0f8', acc: '#ff9ec4', f: [
-    ['.XX...XX.', '.XA...AX.', '.XA...AX.', '.XA...AX.', '.XXXXXXX.', 'XXXXXXXXX', 'XWKXXXWKX', 'XKKXXXKKX', 'AXXXPXXXA', 'XXXKXKXXX', '.XXXXXXX.', '..XX.XX..'],
-    ['.XX......', '.XA......', '.XA...XXX', '.XA...AX.', '.XXXXXXX.', 'XXXXXXXXX', 'XWKXXXWKX', 'XKKXXXKKX', 'AXXXPXXXA', 'XXXKXKXXX', '.XXXXXXX.', '..XX.XX..']],
-    b: ['.XX...XX.', '.XA...AX.', '.XA...AX.', '.XA...AX.', '.XXXXXXX.', 'XXXXXXXXX', 'XXXXXXXXX', 'KKKXXXKKK', 'AXXXPXXXA', 'XXXKXKXXX', '.XXXXXXX.', '..XX.XX..'] },
-  frog: { col: '#5cc85c', acc: '#c8f0a0', f: [
-    ['.XX....XX.', 'XWKX..XWKX', 'XKKXXXXKKX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XKKKKKKKKX', 'XXXXXXXXXX', 'XX.XXXX.XX'],
-    ['.XX....XX.', 'XWKX..XWKX', 'XKKXXXXKKX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XKKKKKKKKX', 'XXXAAAAXXX', 'XX.AAAA.XX']],
-    b: ['.XX....XX.', 'XXXX..XXXX', 'KKKXXXXKKK', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XKKKKKKKKX', 'XXXXXXXXXX', 'XX.XXXX.XX'] },
-  ghost: { col: '#e8f0ff', acc: '#ff9ec4', f: [
-    ['...XXXX...', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXKKXXKKXX', 'XXKKXXKKXX', 'XXXXXXXXXX', 'XXXKKKKXXX', 'XXXKKKKXXX', 'XXXXXXXXXX', 'X.XX.XX.XX'],
-    ['...XXXX...', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXKKXXKKXX', 'XXKKXXKKXX', 'XXXXXXXXXX', 'XXXKKKKXXX', 'XXXKKKKXXX', 'XXXXXXXXXX', 'XX.XX.XX.X']] },
-  chick: { col: '#ffe14a', acc: '#ff9a1a', f: [
-    ['...XX...', '..XXXX..', '.XKXXKX.', '.XXAAXX.', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '..A..A..'],
-    ['...XX...', '..XXXX..', '.XKXXKX.', 'XXXAAXXX', '.XXXXXX.', '.XXXXXX.', '.XXXXXX.', '..A..A..']] },
-  robot: { col: '#b8c0cc', acc: '#5ef0ff', f: [
-    ['....AA....', '....XX....', 'XXXXXXXXXX', 'XAAXXXXAAX', 'XAAXXXXAAX', 'XXXXXXXXXX', 'XXKWKWKWXX', 'XXXXXXXXXX', '..XX..XX..'],
-    ['....KK....', '....XX....', 'XXXXXXXXXX', 'XAAXXXXAAX', 'XAAXXXXAAX', 'XXXXXXXXXX', 'XXWKWKWKXX', 'XXXXXXXXXX', '..XX..XX..']],
-    b: ['....AA....', '....XX....', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XAAXXXXAAX', 'XXXXXXXXXX', 'XXKWKWKWXX', 'XXXXXXXXXX', '..XX..XX..'] },
-  octopus: { col: '#c87cff', acc: '#ff9ec4', f: [
-    ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '.XKKXXKKX.', '.XXXKKXXX.', 'XXXXXXXXXX', 'X.X.XX.X.X', 'X..X..X..X'],
-    ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XXXXXXXX.', '.XKKXXKKX.', '.XXXKKXXX.', 'XXXXXXXXXX', '.X.XX.XX.X', '.X..X..X..']] },
-  alien: { col: '#9cff8a', acc: '#ffffff', f: [
-    ['..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XKKKXXKKKX', 'XAKKXXAKKX', '.XXXXXXXX.', '..XKKKKX..', '...XXXX...'],
-    ['..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XKKKXXKKKX', 'XAKKXXAKKX', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...']] },
 };
-const CRITTER_KINDS = [...Object.keys(CRITTERS), 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
+/* ---- rendered creatures: tiny lit 3D-style figures (balls, boxes, flat details), dithered down to a few tones like a pre-rendered sprite ----
+   parts, painted in order:  ['b',x,y,rx,ry,col,gloss]  lit ball      ['x',x,y,w,h,col]  lit box       ['e',x,y,rx,ry,col,rot]  flat ellipse
+                             ['r',x,y,w,h,col]  flat rect             ['t',x1,y1,x2,y2,x3,y3,col,tone]  flat triangle   ['a',cx,cy,r,a0,a1,col]  thin arc
+                             ['cut',y,shift]  scalloped bottom edge */
+function renderParts(parts, P) {
+  const N = 30, px = new Uint32Array(N * N), INK = u32('#07070d'), rim = u32(mixc(P.hi, '#ffffff', .25)), ramps = {};
+  const ramp = c => ramps[c] || (ramps[c] = [mixc(mixc(c, '#000000', .72), P.ramp[0], .3), mixc(mixc(c, '#000000', .42), P.ramp[1], .22), c, mixc(c, '#ffffff', .42), mixc(c, '#ffffff', .78)].map(u32));
+  const tone = (c, f, x, y) => { f = Math.max(0, Math.min(3.999, f)); const k = f | 0; return ramp(c)[k + ((f - k) > BAYER[(y & 3) << 2 | (x & 3)] ? 1 : 0)]; };
+  const set = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) px[y * N + x] = v; };
+  for (const p of parts) {
+    const k = p[0];
+    if (k === 'b') { const [, cx, cy, rx, ry, col, gloss = 1] = p;
+      for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+        const nx = (x + .5 - cx) / rx, ny = (y + .5 - cy) / ry, d2 = nx * nx + ny * ny; if (d2 > 1) continue;
+        const nz = Math.sqrt(1 - d2), diff = -.48 * nx - .62 * ny + .62 * nz, sd = Math.hypot(nx + .4, ny + .46);
+        let v = tone(col, .5 + 3.5 * Math.max(0, diff) + (sd < .42 ? .8 : 0), x, y);
+        if (gloss && sd < .2) v = 0xffffffff; /* hot spot */
+        else if (rx > 4 && d2 > .74 && nx + ny > 1.02) v = rim; /* thin colored bounce light along the dark edge */
+        set(x, y, v); }
+    } else if (k === 'x') { const [, x0, y0, w, h, col] = p;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(x0 + x, y0 + y, y === 0 || x === 0 ? ramp(col)[4] : y === h - 1 || x === w - 1 ? ramp(col)[0] : tone(col, 3.2 - 2 * (y / h) - .8 * (x / w), x0 + x, y0 + y));
+    } else if (k === 'e') { const [, cx, cy, rx, ry, col, rot = 0] = p, c = Math.cos(rot), sn = Math.sin(rot), R = Math.max(rx, ry) + 1, v = u32(col);
+      for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, a = (dx * c + dy * sn) / rx, b = (dy * c - dx * sn) / ry; if (a * a + b * b <= 1) set(x, y, v); }
+    } else if (k === 'r') { const [, x0, y0, w, h, col] = p, v = u32(col); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) set(x0 + x, y0 + y, v);
+    } else if (k === 't') { const [, x1, y1, x2, y2, x3, y3, col, tn = 2] = p, v = ramp(col)[tn], e = (ax, ay, bx, by, x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = e(x1, y1, x2, y2, x + .5, y + .5), b = e(x2, y2, x3, y3, x + .5, y + .5), c = e(x3, y3, x1, y1, x + .5, y + .5); if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) set(x, y, v); }
+    } else if (k === 'a') { const [, cx, cy, r, a0, a1, col] = p, v = u32(col); for (let a = a0; a <= a1; a += .5 / r) set(cx + Math.cos(a) * r - .5, cy + Math.sin(a) * r - .5, v);
+    } else if (k === 'cut') { const [, y0, sh] = p; for (let y = y0; y < N; y++) for (let x = 0; x < N; x++) if (y > y0 + 1 || ((x + sh) >> 1 & 1)) px[y * N + x] = 0; }
+  }
+  let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let i = 0; i < N * N; i++) if (px[i]) { const x = i % N, y = (i / N) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const w = x1 - x0 + 3, h = y1 - y0 + 3, out = new Uint32Array(w * h), at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? 0 : px[y * N + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const sx = x + x0 - 1, sy = y + y0 - 1, v = at(sx, sy); out[y * w + x] = v || ((at(sx - 1, sy) || at(sx + 1, sy) || at(sx, sy - 1) || at(sx, sy + 1)) ? INK : 0); }
+  return { w, h, out };
+}
+const K = '#0b0b14';
+const eye = (x, y, b, rx = 1.3, ry = 2.6) => b ? [['r', x - 2, y, 4, 1, K]] : [['e', x, y, rx, ry, K], ['r', x - 1, y - 2, 1, 1, '#ffffff']];
+/* each creature: (frame 0/1, blinking, palette) -> parts, drawn inside a 28x28 box */
+const RENDERED = {
+  smiley: (k, b) => [['b', 14, 14 + k, 11, 11 - k, '#ffd21f'], ...eye(10, 11 + k, b), ...eye(18, 11 + k, b), ['a', 14, 14 + k, 6.5, .45, 2.7, '#4a2400'], ['a', 14, 14.8 + k, 6.5, .6, 2.55, '#4a2400']],
+  shades: (k, b) => [['b', 14, 14 + k, 11, 11 - k, '#ffd21f'], ['r', 4, 9 + k, 20, 2, K], ['e', 9.5, 12 + k, 4, 3.2, K], ['e', 18.5, 12 + k, 4, 3.2, K], ['r', 7, 10 + k, 2, 1, '#8fd8ff'], ['r', 8, 11 + k, 1, 1, '#8fd8ff'], ['r', 16, 10 + k, 2, 1, '#8fd8ff'], ['r', 17, 11 + k, 1, 1, '#8fd8ff'], ['a', 15, 16 + k, 4.5, .35, 1.9, '#4a2400']],
+  skull: (k, b, P) => [['b', 14, 20 + k * 2, 6, 4.5, '#cfc6aa', 0], ['r', 10, 20 + k * 2, 8, 1, K], ['b', 14, 11, 10, 9.5, '#ece5cf'], ['e', 10, 12, 3.1, 3.4, K], ['e', 18, 12, 3.1, 3.4, K],
+    ...(b ? [] : [['r', 9 + k, 12, 1, 1, P.hot], ['r', 18 + k, 12, 1, 1, P.hot]]), ['t', 14, 15, 12.6, 18, 15.4, 18, K, 2], ['r', 10, 19, 1, 2, K], ['r', 12, 19, 1, 2, K], ['r', 14, 19, 1, 2, K], ['r', 16, 19, 1, 2, K], ['r', 18, 19, 1, 2, K]],
+  eyeball: (k, b, P) => { const dx = k ? 3 : -3, dy = k ? 0 : 2; return b ? [['b', 14, 14, 11, 11, '#c58a7c', 0], ['a', 14, 9, 9.5, .6, 2.54, '#3a1418'], ['r', 7, 19, 1, 2, '#3a1418'], ['r', 11, 20, 1, 2, '#3a1418'], ['r', 16, 20, 1, 2, '#3a1418'], ['r', 20, 19, 1, 2, '#3a1418']]
+    : [['b', 14, 14, 11, 11, '#f4f1ec'], ['r', 4, 17, 3, 1, '#d8303a'], ['r', 6, 18, 2, 1, '#d8303a'], ['r', 21, 19, 2, 1, '#d8303a'], ['r', 20, 6, 1, 2, '#d8303a'], ['r', 21, 8, 1, 1, '#d8303a'], ['b', 14 + dx, 14 + dy, 5.2, 5.2, P.hi, 0], ['e', 14 + dx, 14 + dy, 2.4, 2.4, K], ['r', 12 + dx, 11 + dy, 2, 2, '#ffffff']]; },
+  ufo: (k, b, P) => [['b', 14, 11 + k, 6, 6, '#8fe9ff'], ['e', 12.4, 11 + k, .9, b ? .4 : 1.4, K], ['e', 15.6, 11 + k, .9, b ? .4 : 1.4, K], ['b', 14, 16.5 + k, 13, 4.4, '#aab4c4'],
+    ...[0, 1, 2, 3, 4].map(i => ['r', 3 + i * 5, 16 + k, 2, 2, (i + k) % 2 ? P.hot : '#ffe14a'])],
+  alien: (k, b) => [['b', 14, 20, 4.6, 6, '#a9bfae', 0], ['b', 14, 12 + k, 9.5, 10, '#a9bfae'], ['e', 9.6, 13.5 + k, 3.9, b ? .7 : 2.4, K, .5], ['e', 18.4, 13.5 + k, 3.9, b ? .7 : 2.4, K, -.5],
+    ...(b ? [] : [['r', 8, 12 + k, 1, 1, '#ffffff'], ['r', 17, 12 + k, 1, 1, '#ffffff']]), ['r', 13, 21 + k, 2, 1, '#24392c']],
+  cat: (k, b) => [['t', 4, 11, k ? 3 : 5, 2, 12, 7, '#565078', 3], ['t', 24, 11, 23, 2, 16, 7, '#565078', 1], ['t', 6, 9, k ? 5 : 6, 4, 9, 7, '#ff7fb0', 2], ['t', 22, 9, 22, 4, 19, 7, '#ff7fb0', 1], ['b', 14, 15, 10.5, 9, '#565078', 0],
+    ...(b ? [['r', 7, 14, 5, 1, K], ['r', 16, 14, 5, 1, K]] : [['e', 9.5, 14, 2.6, 2.8, '#d8ff3a'], ['e', 18.5, 14, 2.6, 2.8, '#d8ff3a'], ['r', 9, 12, 1, 4, K], ['r', 18, 12, 1, 4, K]]),
+    ['r', 13, 17, 2, 1, '#ff7fb0'], ['a', 12.5, 18.6, 1.7, .2, 2.9, K], ['a', 15.5, 18.6, 1.7, .2, 2.9, K], ['r', 2, 17, 4, 1, '#d8d2f0'], ['r', 22, 17, 4, 1, '#d8d2f0'], ['r', 3, 19, 3, 1, '#d8d2f0'], ['r', 22, 19, 3, 1, '#d8d2f0']],
+  dog: (k, b) => [['b', 14, 13, 9.5, 9, '#d9a866'], ['b', 4.8, 14, 3.2, 6.5, '#7a4a22', 0], ['b', 23.2, 14, 3.2, 6.5, '#7a4a22', 0], ['e', 14, 23 - k, 1.9, 2.8 - k, '#ff6f9f'], ['b', 14, 18.5, 5.5, 4.2, '#f3dfba', 0],
+    ...eye(10, 12, b), ...eye(18, 12, b), ['e', 14, 16.6, 2.1, 1.5, K], ['r', 13, 16, 1, 1, '#ffffff'], ['r', 14, 18, 1, 2, K]],
+  bunny: (k, b) => [['b', 10, 7, 2.7, 6.8, '#f6f2fa', 0], ['b', k ? 19.5 : 18, k ? 8 : 7, 2.7, k ? 5.8 : 6.8, '#f6f2fa', 0], ['e', 10, 7.5, 1, 4.4, '#ff9ec4'], ['e', k ? 19.5 : 18, k ? 8.4 : 7.5, 1, k ? 3.6 : 4.4, '#ff9ec4'], ['b', 14, 18, 9, 8.5, '#f6f2fa'],
+    ['e', 8, 20.5, 1.9, 1.1, '#ffb0cf'], ['e', 20, 20.5, 1.9, 1.1, '#ffb0cf'], ...eye(10, 17, b), ...eye(18, 17, b), ['r', 13, 20, 2, 1, '#ff7fb0'], ['a', 12.6, 21.4, 1.5, .3, 2.8, K], ['a', 15.4, 21.4, 1.5, .3, 2.8, K]],
+  ghost: (k, b) => [['b', 14, 15, 9.5, 13, '#e6ecff'], ['cut', 23, k * 2], ...(b ? [['r', 8, 12, 5, 1, K], ['r', 15, 12, 5, 1, K]] : [['e', 10, 12, 2.2, 3.2, K], ['e', 18, 12, 2.2, 3.2, K]]), ['e', 14, 18, 2.2, 2.4 + k * .8, K]],
+  frog: (k, b) => [['b', 14, 17, 10.5, 7.5, '#4fc24f'], ['b', 8, 10, 4.2, 4.2, '#4fc24f', 0], ['b', 20, 10, 4.2, 4.2, '#4fc24f', 0],
+    ...(b ? [['r', 6, 10, 5, 1, K], ['r', 18, 10, 5, 1, K]] : [['b', 8, 9.6, 2.7, 2.7, '#ffffff', 0], ['b', 20, 9.6, 2.7, 2.7, '#ffffff', 0], ['r', 8, 9, 1, 2, K], ['r', 20, 9, 1, 2, K]]),
+    ['a', 14, 12, 9.5, .55, 2.6, '#0f3d12'], ...(k ? [['b', 14, 22, 5.5, 3, '#d4f5a8', 0]] : [])],
+  octopus: (k, b) => [...[0, 1, 2, 3, 4].map(i => ['b', 5 + i * 4.5, 21 + ((i + k) % 2), 2.5, 3.2, '#b06cff', 0]), ['b', 14, 12, 9.5, 9, '#b06cff'], ...eye(10, 13, b), ...eye(18, 13, b), ['e', 14, 17.5, 1.3, 1.1, K]],
+  robot: (k, b, P) => [['r', 13, 3, 2, 4, '#7d8798'], ['b', 14, 2.6, 1.9, 1.9, k ? P.hot : '#5a1020', k], ['r', 3, 12, 2, 6, '#7d8798'], ['r', 23, 12, 2, 6, '#7d8798'], ['x', 5, 7, 18, 16, '#aeb8c6'],
+    ['r', 8, b ? 12 : 11, 4, b ? 1 : 3, '#5ef0ff'], ['r', 16, b ? 12 : 11, 4, b ? 1 : 3, '#5ef0ff'], ['r', 9, 17, 10, 3, K], ...[0, 1, 2, 3, 4].map(i => ['r', 9 + i * 2 + k, 17, 1, 3, '#5ef0ff'])],
+  chick: (k, b) => [['r', 14, 6, 1, 3, '#ffe14a'], ['r', 12, 7, 1, 2, '#ffe14a'], ['b', 14, 16, 8.5, 8, '#ffe14a'], ['b', 6 - k, 17 - k * 2, 2.5, 3.5, '#f0b81a', 0], ['b', 22 + k, 17 - k * 2, 2.5, 3.5, '#f0b81a', 0],
+    ...eye(11, 14, b, 1.3, 1.6), ...eye(17, 14, b, 1.3, 1.6), ['t', 12.3, 15.5, 15.7, 15.5, 14, 18.6, '#ff8a1a', 2], ['r', 11, 24, 2, 1, '#ff8a1a'], ['r', 15, 24, 2, 1, '#ff8a1a']],
+};
+function renderCritter(kind, k, b, P) { const p = renderParts(RENDERED[kind](k, b, P), P), c = mk(p.w, p.h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return c; }
+const CRITTER_KINDS = [...Object.keys(RENDERED), 'invader', 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
 /* creatures get the title's treatment: dithered light-to-dark fill, a rim light, a dark outline, a colored outer ring and a 3D drop */
 function critterPixels(rows, colors, ring, drop) {
   const h = rows.length, w = rows[0].length, W2 = w + 5, H2 = h + 5, out = new Uint32Array(W2 * H2), O = 2;
@@ -817,6 +844,7 @@ function drawCritter(rows, colors, ring, drop) {
 function dressCritter(c, P, n) {
   const kind = CRITTER_KINDS[(Math.floor(c.ph * 997) + n) % CRITTER_KINDS.length], def = CRITTERS[kind];
   if (kind === 'classic') { c.kind = kind; return c; }
+  if (RENDERED[kind]) { c.kind = kind; c.f = [renderCritter(kind, 0, false, P), renderCritter(kind, 1, false, P)]; c.blink = renderCritter(kind, 0, true, P); c.w = c.f[0].width; c.h = c.f[0].height; c.sc = 1; return c; }
   const colors = { X: def.col || [P.hi, P.hot, P.ramp[3]][Math.floor(c.sp) % 3], A: def.acc || P.hot, W: '#ffffff', K: '#07070d', P: '#ff7fb0' };
   const ring = Math.floor(c.sp) % 2 ? '#ffffff' : P.hi, drop = P.ramp[1];
   c.kind = kind; c.f = def.f.map(r => drawCritter(r, colors, ring, drop)); c.blink = def.b ? drawCritter(def.b, colors, ring, drop) : c.f[0];
