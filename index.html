@@ -52,8 +52,8 @@
   /* The set's front is lit only by the dim room, so once the screen is on it reads darker beside it, like the remote does but less
      (Seb, 2026-12-20). --dim is how much of that room light is left: 1 while the set is off. The screen, its reflection on the
      bezel and the TUBE light are not dimmed. */
-  .tv { --dim: .62; }
-  html.off .tv { --dim: 1; }
+  .tv { --dim: 1; }
+  html.on .tv { --dim: .62; } /* set by powerOn. The plain state must be the bright one: when it was the dim one, the page faded up from dim as it loaded (the "off" class arrives a moment after the first paint) */
   .plinth, .grille, .stereo { filter: brightness(var(--dim)); transition: filter .6s ease-out .1s; }
   /* the buttons are dimmed only half as much: they must stay readable, and they sit right under the screen's light */
   .controls button i { filter: brightness(calc(.5 + var(--dim) / 2)); transition: filter .6s ease-out .1s; }
@@ -1982,7 +1982,7 @@ function powerOn(instant) {
   if (instant) land();
   if (powered) return;
   powered = true; onAt = instant ? 0 : performance.now() + 140;
-  document.documentElement.classList.remove('off');
+  document.documentElement.classList.remove('off'); document.documentElement.classList.add('on');
   if (instant) remote.remove();
   syncMusic();
 }
