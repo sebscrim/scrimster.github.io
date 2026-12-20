@@ -383,7 +383,7 @@ const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const music = document.getElementById('music');
 const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
-const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3', 1], ['music-fts.mp3', 2], ['music-jungle.mp3', 1], ['music-vision.mp3', 1], ['music-ex.mp3', 1]];
+const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-fts.mp3?v=2', 2], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1], ['music-ex.mp3?v=2', 1]];
 let muted = false, context = null, loop = null, trackI = 0, nextI = 0, nextUp = null, loadAt = 0, bag = [];
 /* every song once per round, in a new order each round, never the same one twice running */
 function drawTrack(not) {
@@ -680,13 +680,15 @@ function shade(v, x, y) {
    The random numbers are still drawn in exactly the old order, so every seed keeps its background. */
 const SIN_N = 1 << 15, SIN_K = SIN_N / (Math.PI * 2); let SIN_T = null;
 const FIELD_KINDS = ['plasma', 'tunnel', 'floor', 'falls', 'moire', 'city']; let fieldKind = '';
-/* One random number picks the background, as it always has (it lands in one of six equal shares). Electricity came later: it takes
-   the top seventh of each share, so six seeds in seven keep the background they had. An electric seed still runs the old
-   background's setup and throws it away, because that draws the random numbers the rest of the screen expects. */
+/* One random number picks the background, as it always has (it lands in one of six equal shares). Two families came later and each
+   takes a seventh of every share: electricity the top seventh, vector graphics the one below it. So five seeds in seven keep the
+   background they started with. A seed that gets a newer family still runs the old background's setup and throws it away, because
+   that draws the random numbers the rest of the screen expects. */
 function makeField(R, ri, pick) {
-  const r = R(), slot = r * 6, kind = FIELD_KINDS[Math.floor(slot)], old = fieldOf(kind, R, ri);
-  if (slot - Math.floor(slot) < 6 / 7) { fieldKind = kind; return old; }
-  return electricField(mulberry32(Math.floor(r * 4294967296)));
+  const r = R(), slot = r * 6, kind = FIELD_KINDS[Math.floor(slot)], old = fieldOf(kind, R, ri), part = slot - Math.floor(slot);
+  if (part < 5 / 7) { fieldKind = kind; return old; }
+  const own = mulberry32(Math.floor(r * 4294967296));
+  return part < 6 / 7 ? vectorField(own) : electricField(own);
 }
 /* Electricity, drawn the way the other backgrounds are (four shades, dithered). Three kinds: a plasma globe, a thunderstorm,
    and two electrodes arcing. Bolts are crooked lines made by bending a straight one in the middle again and again; they are
@@ -719,9 +721,9 @@ function electricField(R) {
   } else if (style === 'storm') {
     const p1 = R() * TAU, p2 = R() * TAU, edge = H * (.1 + R() * .08), n = 2 + ri(2);
     for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const e = edge + Math.sin(x * .05 + p1) * 8 + Math.sin(x * .13 + p2) * 5; BASE[i] = y < e ? .36 + .12 * Math.sin(x * .21 + y * .33 + p1) : y > H - 10 ? .03 : .05 + .16 * Math.max(0, 1 - (y - e) / (H * .55)); }
-    for (let i = 0; i < n; i++) { let next = R() * 1.5, until = 0, p = null, tw = [];
-      bolts.push(t => { if (t >= next) { const x0 = Math.random() * W, x1 = x0 + (Math.random() - .5) * 100; p = jag(x0, edge, x1, H - 6, .17); tw = [twig(p, 24 + Math.random() * 40, .3), twig(p, 16 + Math.random() * 30, .3)]; until = t + .22 + Math.random() * .18; next = until + .12 + Math.random() * 1.0; flash = 1; }
-        if (p && t < until) { const pw = Math.random() < .3 ? .55 : 1; stamp(p, B3, 3, pw); for (const q of tw) stamp(q, B2, 2, pw * .8); } }); }
+    for (let i = 0; i < n; i++) { let next = 1 + i * 2.3 + R() * 1.5, until = 0, p = null, tw = [];
+      bolts.push(t => { if (t >= next) { const x0 = Math.random() * W, x1 = x0 + (Math.random() - .5) * 100; p = jag(x0, edge, x1, H - 6, .17); tw = [twig(p, 24 + Math.random() * 40, .3), twig(p, 16 + Math.random() * 30, .3)]; until = t + .45 + Math.random() * .2; next = until + 3 + Math.random() * 4; flash = 1; }
+        if (p && t < until) { const left = (until - t) / .3, pw = left < 1 ? left : 1; /* a strike fades out; it never flickers */ stamp(p, B3, 3, pw); for (const q of tw) stamp(q, B2, 2, pw * .8); } }); }
   } else {
     const ax = W * .14, bx = W * .86, ay = H * (.42 + R() * .2), by = H * (.42 + R() * .2), n = 2 + ri(3);
     BASE.fill(.05);
@@ -730,11 +732,107 @@ function electricField(R) {
       bolts.push(t => { if (t >= next || !p) { const mx = (ax + bx) / 2 + Math.sin(t * w2 + ph) * W * .1, my = (ay + by) / 2 - bow * (.55 + .45 * Math.sin(t * w + ph)); p = jag(ax, ay, mx, my, .16).concat(jag(mx, my, bx, by, .16)); next = t + .04 + Math.random() * .08; }
         stamp(p, B3, 3, 1); }); }
   }
-  return t => { const dst = bg32, lift = 1 + flash * 2.2, add = flash * .08; flash *= .7;
+  /* A strike must not flash the whole screen (Seb: "almost epileptic"): the resting picture only lifts by a fifth, and eases back over about a second. */
+  return t => { const dst = bg32, lift = 1 + flash * .2, add = 0; flash *= .9;
     for (let i = 0; i < N; i++) { const v = V[i] * .6, b = BASE[i] * lift + add; V[i] = v > b ? v : b; }
     for (const bolt of bolts) bolt(t);
     /* backgrounds are dimmed by the seed's gain so text stays readable; the cube term lets only the bolt cores climb back to full brightness */
     for (let i = 0; i < N; i++) { let v = V[i]; if (v > 1) v = 1; let f = (v * g + (1 - g) * v * v * v) * 3; if (f > 2.997) f = 2.997; const k = f | 0; dst[i] = pal[k + (f - k > TH[i] ? 1 : 0)]; } };
+}
+/* Vector graphics, the kind an old line-drawing display made: glowing wireframes in 3D, drawn the way the other backgrounds are
+   (four shades, dithered). Four kinds: a spinning solid (sometimes with a second one inside), a torus or a globe, a flight over a
+   wire landscape, and a flight through a twisting row of gates. Lines are stamped into a brightness picture that fades a little
+   every update (the afterglow); near lines are bright with a glow, far ones thin and dim. Unlike the electricity, the picture
+   depends only on the clock: no dice at run time. */
+function vectorField(R) {
+  const N = W * H, g = gain, pal = Uint32Array.from(pal32), ri = n => Math.floor(R() * n), TAU = Math.PI * 2, U = Math.min(W / 320, H / 240);
+  const TH = new Float64Array(N), BASE = new Float32Array(N).fill(.04), V = new Float32Array(N);
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) TH[i] = dmode === 0 ? BAYER[(y & 3) << 2 | (x & 3)] : dmode === 1 ? ((x & 1) ? .3 : .7) : (((x + y) & 1) ? .3 : .7);
+  const style = ['solid', 'mesh', 'terrain', 'gates'][ri(4)]; fieldKind = 'vector:' + style;
+  /* the dot a line is drawn with: a full-bright middle and a faint ring of glow around it */
+  const B = new Float32Array(25); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const d = Math.hypot(dx, dy); B[(dy + 2) * 5 + dx + 2] = d < .8 ? 1 : Math.max(0, .62 * Math.pow(1 - d / 2.7, 1.5)); }
+  /* a straight line at brightness pw (0..1). It is cut to the screen first, so a line that runs far off the edge costs nothing extra.
+     The glow shrinks with pw and dim lines get none, which makes far lines thin. */
+  const line = (x0, y0, x1, y1, pw) => {
+    const dx = x1 - x0, dy = y1 - y0; let a = 0, b = 1;
+    if (dx !== 0) { const p = (-2 - x0) / dx, q = (W + 1 - x0) / dx; if (p < q) { if (p > a) a = p; if (q < b) b = q; } else { if (q > a) a = q; if (p < b) b = p; } } else if (x0 < -2 || x0 > W + 1) return;
+    if (dy !== 0) { const p = (-2 - y0) / dy, q = (H + 1 - y0) / dy; if (p < q) { if (p > a) a = p; if (q < b) b = q; } else { if (q > a) a = q; if (p < b) b = p; } } else if (y0 < -2 || y0 > H + 1) return;
+    if (!(a <= b)) return;
+    const steps = Math.floor(Math.max(Math.abs(dx), Math.abs(dy)) * (b - a)) + 1, halo = pw * pw, r = pw < .4 ? 0 : 2;
+    for (let s = 0; s <= steps; s++) { const f = a + (b - a) * s / steps, px = Math.floor(x0 + dx * f + .5), py = Math.floor(y0 + dy * f + .5);
+      for (let by = -r; by <= r; by++) { const yy = py + by; if (yy < 0 || yy >= H) continue;
+        for (let bx = -r; bx <= r; bx++) { const xx = px + bx; if (xx < 0 || xx >= W) continue; const k = B[(by + 2) * 5 + bx + 2], v = k === 1 ? pw : k * halo, j = yy * W + xx; if (v > V[j]) V[j] = v; } } } };
+  const stars = (n, rows) => { for (let k = 0; k < n; k++) BASE[ri(rows) * W + ri(W)] = .25 + R() * .5; };
+  const glow = (cx, cy, rad, core) => { for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const v = core * Math.exp(-((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (rad * rad)); if (v > BASE[i]) BASE[i] = v; } };
+  /* a wire shape: points, and which pairs of points a line joins */
+  const shape = (pts, pairs) => ({ v: Float64Array.from(pts.flat()), e: Uint16Array.from(pairs.flat()), p: new Float64Array(pts.length * 3) });
+  const M = new Float64Array(9), turn = (ax, ay, az) => { const ca = Math.cos(ax), sa = Math.sin(ax), cb = Math.cos(ay), sb = Math.sin(ay), cc = Math.cos(az), sc = Math.sin(az);
+    M[0] = cc * cb; M[1] = cc * sb * sa - sc * ca; M[2] = cc * sb * ca + sc * sa; M[3] = sc * cb; M[4] = sc * sb * sa + cc * ca; M[5] = sc * sb * ca - cc * sa; M[6] = -sb; M[7] = cb * sa; M[8] = cb * ca; };
+  /* draw a shape turned by M, about `size` dots in radius, seen from 3.2 radii away; lines on the near side are brighter */
+  const wire = (s, size, cx, cy, dots) => { const v = s.v, P = s.p, D = 3.2;
+    for (let i = 0; i < v.length; i += 3) { const x = v[i], y = v[i + 1], z = v[i + 2], Z = M[6] * x + M[7] * y + M[8] * z, f = size * D / (D + Z);
+      P[i] = cx + (M[0] * x + M[1] * y + M[2] * z) * f; P[i + 1] = cy + (M[3] * x + M[4] * y + M[5] * z) * f; P[i + 2] = .3 + .7 * (1 - Z) / 2; }
+    for (let q = 0; q < s.e.length; q += 2) { const a = s.e[q] * 3, b = s.e[q + 1] * 3; line(P[a], P[a + 1], P[b], P[b + 1], (P[a + 2] + P[b + 2]) / 2); }
+    if (dots) for (let i = 0; i < P.length; i += 3) line(P[i], P[i + 1], P[i], P[i + 1], Math.min(1, P[i + 2] + .25)); };
+  let draw;
+  if (style === 'solid' || style === 'mesh') {
+    const cx = W * (.36 + R() * .28), cy = H * (.46 + R() * .12), size = (56 + R() * 22) * U, sgn = () => R() < .5 ? -1 : 1;
+    const wx = (.3 + R() * .5) * sgn(), wy = (.3 + R() * .5) * sgn(), wz = (.08 + R() * .25) * sgn(), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU, R() * TAU];
+    let outer, inner = null;
+    if (style === 'solid') {
+      /* the regular solids: corners from a few numbers with every mix of signs, lines between the corners that sit closest together */
+      const PHI = (1 + Math.sqrt(5)) / 2, cyc = (a, b, c) => [[a, b, c], [c, a, b], [b, c, a]];
+      const signs = p => { const out = new Map(); for (let m = 0; m < 8; m++) { const q = p.map((c, k) => c * (m >> k & 1 ? -1 : 1) + 0); out.set(q.join(), q); } return [...out.values()]; };
+      const corners = [() => signs([1, 1, 1]), () => cyc(1, 0, 0).flatMap(signs), () => cyc(0, 1, PHI).flatMap(signs), () => [...signs([1, 1, 1]), ...cyc(0, 1 / PHI, PHI).flatMap(signs)]];
+      const solid = k => { const pts = corners[k]().map(p => { const l = Math.hypot(p[0], p[1], p[2]); return [p[0] / l, p[1] / l, p[2] / l]; }), d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), pairs = []; let near = 9;
+        for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) near = Math.min(near, d(pts[i], pts[j]));
+        for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (d(pts[i], pts[j]) < near * 1.01) pairs.push([i, j]);
+        return shape(pts, pairs); };
+      const k = ri(4); outer = solid(k); if (R() < .6) inner = solid((k + 1 + ri(3)) % 4);
+    } else if (ri(2)) { /* torus */
+      const NU = 18, NV = 9, pts = [], pairs = [];
+      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const u = i / NU * TAU, w = j / NV * TAU, rr = .68 + .32 * Math.cos(w); pts.push([rr * Math.cos(u), rr * Math.sin(u), .32 * Math.sin(w)]); pairs.push([i * NV + j, ((i + 1) % NU) * NV + j], [i * NV + j, i * NV + (j + 1) % NV]); }
+      outer = shape(pts, pairs);
+    } else { /* globe: rings of latitude, lines of longitude, two poles */
+      const NU = 12, NV = 7, pts = [], pairs = [];
+      for (let i = 0; i < NU; i++) for (let j = 0; j < NV; j++) { const u = i / NU * TAU, lat = (j + 1) / (NV + 1) * Math.PI - Math.PI / 2; pts.push([Math.cos(lat) * Math.cos(u), Math.sin(lat), Math.cos(lat) * Math.sin(u)]); pairs.push([i * NV + j, ((i + 1) % NU) * NV + j], [i * NV + j, j + 1 < NV ? i * NV + j + 1 : NU * NV + 1]); if (!j) pairs.push([i * NV, NU * NV]); }
+      pts.push([0, -1, 0], [0, 1, 0]); outer = shape(pts, pairs);
+    }
+    stars(40, H); glow(cx, cy, size * 1.3, .16);
+    draw = t => { const ox = cx + Math.sin(t * .31 + ph[3]) * W * .05, oy = cy + Math.sin(t * .23 + ph[4]) * H * .04;
+      turn(t * wx + ph[0], t * wy + ph[1], t * wz + ph[2]); wire(outer, size, ox, oy, style === 'solid');
+      if (inner) { turn(ph[1] - t * wy * 1.3, ph[0] + t * wx * 1.4, ph[2]); wire(inner, size * .42, ox, oy, true); } };
+  } else if (style === 'terrain') {
+    /* a grid of points on the ground, half a unit apart sideways and .75 apart in depth, that we fly over. The ground is flat down the middle and
+       rises into hills at the sides. Each row keeps its hills as it comes closer: its height is worked out from where it is in the
+       world (zw), not from where it is on screen. */
+    const hy = Math.floor(H * (.34 + R() * .1)), F = W * .8, ch = 1 + R() * .3, NZ = 14, NX = 29, dz = .75, zn = .5, zf = zn + NZ * dz, sp = 1.4 + R() * 1.6, amp = 1.3 + R() * .9, val = .35 + R() * .6, cx = W * (.42 + R() * .16), ph = [R() * TAU, R() * TAU, R() * TAU, R() * TAU];
+    const SX = new Float64Array(NZ * NX), SY = new Float64Array(NZ * NX), PW = new Float64Array(NZ);
+    const hgt = (x, zw) => { const a = Math.abs(x); let k = a < val ? 0 : (a - val) / 1.7; if (k > 1) k = 1; k = k * k * (3 - 2 * k);
+      return amp * k * (.62 + .38 * Math.sin(x * 1.3 + zw * .9 + ph[0])) * (.75 + .25 * Math.sin(zw * .6 + x * .4 + ph[1])) + .1 * Math.sin(x * 2.1 + ph[2]) * Math.sin(zw * 1.7 + ph[3]); };
+    stars(36, hy);
+    for (let y = 0, i = 0; y < H; y++) { const e = (y - hy) / (H * .07), v = .05 + .2 * Math.exp(-e * e); for (let x = 0; x < W; x++, i++) if (v > BASE[i]) BASE[i] = v; }
+    draw = t => { const q = t * sp / dz, fl = Math.floor(q), fr = q - fl;
+      for (let k = 0; k < NZ; k++) { const z = zn + (k + 1 - fr) * dz, zw = (k + 1 + fl) * dz, f = F / z; let pw = 1.12 - z / zf; pw = pw > 1 ? 1 : pw < 0 ? 0 : pw; PW[k] = pw * Math.sqrt(pw);
+        for (let i = 0; i < NX; i++) { const x = (i - (NX - 1) / 2) * .5; SX[k * NX + i] = cx + x * f; SY[k * NX + i] = hy + (ch - hgt(x, zw)) * f; } }
+      for (let k = 0; k < NZ; k++) for (let i = 0; i < NX; i++) { const j = k * NX + i; if (i + 1 < NX) line(SX[j], SY[j], SX[j + 1], SY[j + 1], PW[k]); if (k + 1 < NZ) line(SX[j], SY[j], SX[j + NX], SY[j + NX], (PW[k] + PW[k + 1]) / 2); } };
+  } else {
+    /* gates: flat many-sided frames, 1.15 apart along a winding path, each turned a little more than the one before, with dim rails
+       from corner to corner. We fly along the path, so the nearest gate always opens around us. */
+    const m = 3 + ri(4), NG = 11, dz = 1.15, zn = .3, zf = zn + NG * dz, sp = 1.3 + R() * 1.7, tw = (R() - .5) * 1.1, sn = (R() - .5) * .7, F = 200 * U, cx = W * (.4 + R() * .2), cy = H * (.44 + R() * .12), ph = [R() * TAU, R() * TAU, R() * TAU];
+    const pathX = z => Math.sin(z * .23 + ph[0]) + Math.sin(z * .11 + ph[1]) * .7, pathY = z => Math.sin(z * .19 + ph[2]) * .75;
+    const GX = new Float64Array(NG * m), GY = new Float64Array(NG * m), PW = new Float64Array(NG);
+    stars(40, H);
+    draw = t => { const q = t * sp / dz, fl = Math.floor(q), fr = q - fl, cz = t * sp - zn, ox = pathX(cz), oy = pathY(cz);
+      for (let k = 0; k < NG; k++) { const z = zn + (k + 1 - fr) * dz, zw = (k + 1 + fl) * dz, f = F / z, gx = pathX(zw) - ox, gy = pathY(zw) - oy, ang = (k + 1 + fl) * tw + t * sn; let pw = 1.25 - z / zf; pw = pw > 1 ? 1 : pw < 0 ? 0 : pw; PW[k] = pw * Math.sqrt(pw);
+        for (let j = 0; j < m; j++) { const b = ang + j * TAU / m; GX[k * m + j] = cx + (gx + Math.cos(b)) * f; GY[k * m + j] = cy + (gy + Math.sin(b)) * f; } }
+      for (let k = 0; k < NG; k++) for (let j = 0; j < m; j++) { const i = k * m + j, n = k * m + (j + 1) % m; line(GX[i], GY[i], GX[n], GY[n], PW[k]); if (k + 1 < NG) line(GX[i], GY[i], GX[i + m], GY[i + m], (PW[k] + PW[k + 1]) * .3); } };
+  }
+  return t => { const dst = bg32;
+    for (let i = 0; i < N; i++) { const v = V[i] * .55, b = BASE[i]; V[i] = v > b ? v : b; }
+    draw(t);
+    /* same shading as the electricity: dimmed by the seed's gain, with the brightest lines let back up to full */
+    for (let i = 0; i < N; i++) { const v = V[i]; let f = (v * g + (1 - g) * v * v * v) * 3; if (f > 2.997) f = 2.997; const k = f | 0; dst[i] = pal[k + (f - k > TH[i] ? 1 : 0)]; } };
 }
 function fieldOf(kind, R, ri) {
   const N = W * H, kx = W / 320, ky = H / 240, g = gain, pal = Uint32Array.from(pal32);
