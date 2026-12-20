@@ -1805,31 +1805,27 @@ else {
     /* the push: the far end dips, comes back a touch too far, settles */
     hand.animate([{ transform: 'none', easing: 'cubic-bezier(.2, .7, .3, 1)' }, { transform: 'translate3d(0, .9vh, 0) rotateX(2.4deg)', offset: .2, easing: 'ease-in-out' },
       { transform: 'translate3d(0, -.3vh, 0) rotateX(-.6deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 440 });
-    /* then the flourish, the way a right hand does it: the remote is put down forward (reached out toward the set, nose dipping),
-       then flicked back toward the viewer, which sets it spinning clockwise, flat on the hand like a pen, while the hand pulls it
-       back out of view. It is never lifted: its middle, where the hand would be, stays below the bottom edge, so part of it is
-       always hidden and the hand is implied (Seb: a whole remote in view with nothing holding it looks wrong). The spin is timed to
-       the channel flips above: the remote has turned a whole number of times, so points at the set again, at the moment the first
-       picture comes up and at every flip after it, and it is out of sight as the set lands on its seed. It starts at full speed
-       (the flick) and only slows from there: three turns while the set warms up, then one a flip. */
-    const FLICK = 760, FIRST = 150 + OPEN + 750, knots = [[FLICK, 0], [FIRST, 3]];
-    for (const d of SURF) knots.push([knots[knots.length - 1][0] + d, knots[knots.length - 1][1] + 1]);
-    const END = knots[knots.length - 1][0], D = END - 440, rise = (i) => (knots[i + 1][1] - knots[i][1]) / (knots[i + 1][0] - knots[i][0]);
-    const pace = knots.map((k, i) => i === 0 ? rise(0) * 1.25 : i === knots.length - 1 ? rise(i - 1) : (rise(i - 1) + rise(i)) / 2);
-    const turns = t => { if (t <= FLICK) return 0; let i = 0; while (i < knots.length - 2 && t > knots[i + 1][0]) i++; /* smooth curve through the knots */
-      const [t0, y0] = knots[i], [t1, y1] = knots[i + 1], h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u;
-      return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * pace[i] + (3 * u2 - 2 * u3) * y1 + (u3 - u2) * h * pace[i + 1]; };
+    /* then the flourish, a natural flick of a right hand: the remote dips as it is turned a little counter-clockwise (the wind-up),
+       is flicked back the other way so it spins clockwise, flat on the hand like a pen, at an easy pace that slowly runs down (the
+       feel Seb asked for: a nonchalant show-off, nothing hurried), and
+       the hand slowly backs it out of view. Nothing pushes it toward the set. It is never lifted: its middle, where the hand would
+       be, stays below the bottom edge, so part of it is always hidden and the hand is implied (Seb: a whole remote in view with
+       nothing holding it looks wrong). It is out of sight as the set lands on its seed (END). */
+    const WIND = 720, END = 150 + OPEN + 750 + SURF.reduce((a, d) => a + d, 0), D = END - 440;
+    const BACK = .06, V0 = 1.3 / 1000, V1 = .5 / 1000, RAMP = 200; /* turns of wind-up; turns per ms at the flick and at the end; ms the flick takes to get going */
+    const turns = t => { if (t <= WIND) { const u = (t - 440) / (WIND - 440); return -BACK * u * u * (3 - 2 * u); }
+      const x = t - WIND, T = END - WIND; if (x < RAMP) return -BACK + V0 * x * x / (2 * RAMP);
+      const y = x - RAMP; return -BACK + V0 * RAMP / 2 + V0 * y + (V1 - V0) * y * y / (2 * (T - RAMP)); };
     const rc = remote.querySelector('.rc'), rest = getComputedStyle(rc).transform, spin = [];
     for (let i = 0; i <= 80; i++) spin.push({ offset: i / 80, transform: `${rest} translateY(-50%) rotateZ(${(turns(440 + D * i / 80) * 360).toFixed(2)}deg) translateY(50%)` }); /* about its own middle */
     rc.animate(spin, { duration: D, delay: 440, fill: 'forwards' });
     const o = t => (t - 440) / D;
-    /* the hand: forward and down, the flick back, then out. It comes in from the bottom right corner, so the whole spin leans that
-       way (the remote's plane rolled over to the left, its middle further right) and it leaves toward that corner */
-    hand.animate([{ transform: 'translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg)', offset: 0, easing: 'cubic-bezier(.3, 0, .3, 1)' },
-      { transform: 'translate3d(-1vh, 3vh, -24vh) rotateZ(0deg) rotateX(7deg)', offset: o(FLICK), easing: 'cubic-bezier(.1, .7, .3, 1)' },
-      { transform: 'translate3d(22vh, 12vh, 0) rotateZ(-20deg) rotateX(0deg)', offset: o(FLICK + 220), easing: 'ease-in-out' },
-      { transform: 'translate3d(25vh, 15vh, 0) rotateZ(-22deg) rotateX(0deg)', offset: o(2100), easing: 'cubic-bezier(.5, 0, .9, .6)' },
-      { transform: 'translate3d(64vh, 104vh, 0) rotateZ(-27deg) rotateX(0deg)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
+    /* the hand: a small dip with the wind-up, then a slow, steady withdrawal. It comes in from the bottom right corner, so the spin
+       leans that way (the remote's plane rolled over to the left, its middle further right) and it leaves toward that corner */
+    hand.animate([{ transform: 'translate3d(0, 0, 0) rotateZ(0deg)', offset: 0, easing: 'ease-in-out' },
+      { transform: 'translate3d(-1vh, 2.5vh, 0) rotateZ(-2deg)', offset: o(WIND), easing: 'ease-in-out' },
+      { transform: 'translate3d(15vh, 10vh, 0) rotateZ(-15deg)', offset: o(1250), easing: 'cubic-bezier(.45, 0, .85, .55)' },
+      { transform: 'translate3d(60vh, 98vh, 0) rotateZ(-27deg)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
   };
   addEventListener('click', e => { if (!powered) press(e); }, true);
   addEventListener('keydown', e => { if (!powered && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) press(e); }, true);
