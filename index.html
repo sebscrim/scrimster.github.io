@@ -288,7 +288,56 @@
   .compact .face { padding-top: 5.7em; }
   .compact .keys { font-size: .88em; }
   .compact .base { padding-top: 6.85em; }
+  /* The remote in your hand (TV layout only). The set starts switched off; pressing the remote's power button switches it on.
+     One em is 1/100 of the remote's width. It lies on a plane tipped away from you, so its far end points at the screen. */
+  html.off, html.off * { cursor: pointer !important; }
+  #remote { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; filter: drop-shadow(0 1.2vh 2vh #000c); }
+  #remote .aim { position: absolute; inset: 0; perspective: 120vh; perspective-origin: 50% 30%; }
+  #remote .sway, #remote .hand { position: absolute; inset: 0; transform-style: preserve-3d; }
+  #remote .sway { animation: hold 5.6s ease-in-out infinite; }
+  #remote .hand { transform-origin: 60% 115%; }
+  @keyframes hold { 30% { transform: translate3d(.35vh, -.5vh, 0) rotateZ(.45deg); } 65% { transform: translate3d(-.3vh, .3vh, 0) rotateZ(-.35deg); } }
+  .rc {
+    position: absolute; left: 50%; bottom: -46vh; margin-left: 9vh; width: 34vh; height: 120vh; font-size: .34vh; box-sizing: border-box; padding-top: 10em;
+    transform-origin: 50% 100%; transform: rotateX(52deg) rotateZ(-11deg); transform-style: preserve-3d;
+    border-radius: 9em 9em 14em 14em; background: linear-gradient(180deg, #29292d, #1b1b1e 28%, #141416);
+    box-shadow: inset 0 0 0 .5em #0b0b0c, inset 0 1.4em 1em -.7em #ffffff2e, inset 1.1em 0 1em -.8em #ffffff17, inset -1.1em 0 1.2em -.6em #000;
+  }
+  /* when the set comes on, its light falls on the far end of the remote */
+  .rc::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s .2s;
+    background: linear-gradient(180deg, #c8d8ff38, transparent 50%); }
+  #remote.lit .rc::after { opacity: 1; }
+  .rc .wall { position: absolute; top: 8em; bottom: 12em; width: 7em; background: linear-gradient(180deg, #101012, #050506); }
+  .rc .wall.l { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+  .rc .wall.r { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+  .rc .g { display: grid; justify-content: center; }
+  .rc .g3 { grid-template-columns: repeat(3, 17em); grid-auto-rows: 10em; gap: 4.5em 11em; margin-bottom: 4.5em; }
+  .rc .g4 { grid-template-columns: repeat(4, 15em); grid-auto-rows: 7em; gap: 5.5em 6em; margin-bottom: 5.5em; }
+  .rc .k { display: grid; place-items: center; font: 700 6.2em/1 Arial, Helvetica, sans-serif; color: #f1f1f3; border-radius: .42em;
+    background: linear-gradient(#37373c, #222225); box-shadow: 0 .14em .12em #000c, inset 0 .09em .05em #ffffff2b; }
+  .rc .k.s { font-size: 3em; border-radius: .85em; box-shadow: 0 .3em .25em #000c, inset 0 .18em .1em #ffffff2b; }
+  .rc .k.red { background: #c2202b; } .rc .k.grn { background: #17806a; } .rc .k.yel { background: #e2c53a; } .rc .k.blu { background: #2f6fc2; }
+  .rc .tx { place-self: center; width: 3em; height: 3em; border-radius: 50%; background: #3a0c0e; box-shadow: inset 0 0 .6em #000; }
+  #remote.lit .tx { animation: tx .32s steps(1) 1; }
+  @keyframes tx { 0%, 50% { background: #ff5a55; box-shadow: 0 0 3em 1em #ff3b3bcc; } 30%, 80% { background: #3a0c0e; box-shadow: none; } }
+  .rc .pwr { pointer-events: auto; display: grid; place-items: center; border-radius: 2.6em; background: linear-gradient(#f2383f, #b3121c);
+    box-shadow: 0 .9em .7em #000c, inset 0 .6em .3em -.1em #ffffff66; animation: beckon 1.5s ease-in-out infinite; transition: transform .06s, filter .06s; }
+  .rc .pwr svg { width: 7.4em; height: 7.4em; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; }
+  @keyframes beckon { 50% { filter: brightness(1.55); box-shadow: 0 .9em .7em #000c, inset 0 .6em .3em -.1em #ffffff66, 0 0 6em 2.2em #ff3b44dd, 0 0 20em 8em #ff2b3480; } }
+  #remote.lit .pwr { animation: none; }
+  .rc .pwr.down { transform: translateZ(-1.4em) scale(.95); filter: brightness(.7); }
+  .rc .nav { position: relative; height: 64em; margin: 1.5em 0 6em; }
+  .rc .nav .k { position: absolute; width: 7em; height: 3em; }
+  .rc .nav .k:nth-child(1) { left: 4.5em; top: 0; } .rc .nav .k:nth-child(2) { right: 4.5em; top: 0; }
+  .rc .nav .k:nth-child(3) { left: 4.5em; bottom: 0; } .rc .nav .k:nth-child(4) { right: 4.5em; bottom: 0; }
+  .rc .dpad { position: absolute; left: 50%; top: 50%; width: 48em; height: 48em; margin: -24em; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 30%, #707076, #4a4a50); box-shadow: 0 1em .9em #000c, inset 0 .7em .5em -.2em #ffffff45; }
+  .rc .dpad i { position: absolute; left: 50%; top: 50%; margin: -2.4em; border: 2.4em solid transparent; border-bottom-color: #eeeef0; transform: rotate(var(--a)) translateY(-19.5em); }
+  .rc .dpad b { width: 19em; height: 19em; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(#303034, #1c1c1f); box-shadow: 0 .5em .5em #000a, inset 0 .4em .3em -.1em #ffffff30; }
+  .rc .dpad b span { font: 700 5.4em/1 Arial, Helvetica, sans-serif; color: #f1f1f3; }
+  .rc .rlogo { display: block; width: 44em; margin: 6em auto 0; opacity: .8; }
   @media (max-aspect-ratio: 1/1) {
+    #remote { display: none; }
     .room { justify-content: flex-start; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
     .tv { display: none; }
     .phone { display: flex; margin-top: 1.55em; }
@@ -376,6 +425,8 @@
   </div>
 </div>
 
+<div id="remote"><div class="aim"><div class="sway"><div class="hand"><div class="rc"><i class="wall l"></i><i class="wall r"></i><div class="g g3"><span class="k s" aria-hidden="true">MUTE</span><b class="tx"></b><button class="pwr" aria-label="Turn on the TV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8.5M7.2 6.8a7.3 7.3 0 1 0 9.6 0"/></svg></button></div><div class="g g3" aria-hidden="true"><span class="k">1</span><span class="k">2</span><span class="k">3</span><span class="k">4</span><span class="k">5</span><span class="k">6</span><span class="k">7</span><span class="k">8</span><span class="k">9</span><span class="k s">-/--</span><span class="k">0</span><span class="k s">LAST</span><span class="k s">VOL +</span><span class="k s">INPUT</span><span class="k s">CH +</span><span class="k s">VOL &minus;</span><span class="k s">INFO</span><span class="k s">CH &minus;</span></div><div class="nav" aria-hidden="true"><span class="k s">MENU</span><span class="k s">GUIDE</span><span class="k s">RETURN</span><span class="k s">EXIT</span><div class="dpad"><i style="--a:0deg"></i><i style="--a:90deg"></i><i style="--a:180deg"></i><i style="--a:270deg"></i><b><span>OK</span></b></div></div><div class="g g4" aria-hidden="true"><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k red"></span><span class="k grn"></span><span class="k yel"></span><span class="k blu"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span><span class="k"></span></div><svg class="rlogo" viewBox="0 0 218 36" aria-hidden="true"><use href="#badge"/></svg></div></div></div></div></div>
+
 <audio id="music" src="music.mp3?v=2" preload="none"></audio>
 <script>
 'use strict';
@@ -384,6 +435,9 @@ const music = document.getElementById('music');
 const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-fts.mp3?v=2', 2], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1], ['music-ex.mp3?v=3', 1]];
+/* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
+   onAt: when the picture comes on, a moment after the button press. */
+let powered = tall.matches, onAt = 0;
 let muted = false, context = null, loop = null, trackI = 0, nextI = 0, nextUp = null, loadAt = 0, bag = [];
 /* every song once per round, in a new order each round, never the same one twice running */
 function drawTrack(not) {
@@ -406,7 +460,7 @@ function showSound() {
 }
 
 function syncMusic() {
-  const quiet = muted || document.hidden;
+  const quiet = muted || document.hidden || !powered;
   if (context) {
     if (quiet) context.suspend().catch(showSound);
     else context.resume().catch(showSound);
@@ -444,7 +498,7 @@ async function prepareMusic() {
     try {
       context = new AudioContext();
       context.onstatechange = () => { showSound(); if (typeof sfx !== 'undefined') sfx.boot(); };
-      if (muted || document.hidden) await context.suspend();
+      if (muted || document.hidden || !powered) await context.suspend();
       const first = drawTrack(-1);
       playTrack(first, await loadTrack(first));
       /* fetch the next track only once this one is nearly through, and only while it's audible */
@@ -538,8 +592,8 @@ const sfx = (() => {
     follow(); tall.addEventListener('change', follow);
   }
   function boot() {
-    if (booted || !ready()) return; booted = true;
-    const at = context.currentTime + .02;
+    if (booted || !powered || !ready()) return; booted = true;
+    const at = context.currentTime + Math.max(.02, (onAt - performance.now()) / 1000);
     if (tv()) { /* degauss thunk, then the hum rises */
       tone('sine', 62, env(.7, .005, .05, .5, at), .6, at, 34);
       hiss('lowpass', 500, .7, env(.4, .002, .02, .12, at), .2, at);
@@ -549,6 +603,8 @@ const sfx = (() => {
   }
   return {
     boot,
+    remote() { if (!ready()) return; const at = context.currentTime; /* a soft rubber key */
+      hiss('bandpass', 1900, 1.4, env(.3, .001, .003, .025, at), .03, at); tone('sine', 230, env(.2, .002, 0, .045, at), .05, at, 120); },
     button() { if (!ready()) return; tv() ? clack() : beep(); },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
@@ -1531,6 +1587,7 @@ function render(now, t, dt) {
   /* switching on: a bright line that opens up into the picture */
   let sx = 1, sy = 1, gain = 1; const bt = now - bootAt;
   if (!calm && bt < 700) { if (mode === 2) gain = ease(bt / 500); else { sx = ease((bt - 80) / 170); sy = .006 + .994 * ease((bt - 250) / 330); gain = bt < 80 ? 0 : 1 + 2.2 * (1 - ease((bt - 250) / 450)); } }
+  if (!powered || now < onAt) gain = 0;
   const jt = (now - jumpAt) / 120, jump = mode === 1 && jt > 0 && jt < 1 ? .22 * (1 - jt) * (1 - jt) : 0;
   // At a fractional scale, a one-pixel line between dots would shimmer.
   const K = lcdK, gr = !Number.isInteger(K) ? 1 : K >= 4 ? .42 : K === 3 ? .55 : K === 2 ? .78 : 1;
@@ -1585,6 +1642,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!S) return;
   const gap = now - rafLast; rafLast = now; if (gap > 0 && gap < 50) rafGap += (gap - rafGap) * .1;
   if (++rafCount < Math.max(1, Math.floor(16.7 / rafGap + .3))) return; rafCount = 0;
+  if (!powered || now < onAt) { clock = now; hits = []; s.fillStyle = '#000'; s.fillRect(0, 0, W, H); ambient(); if (gl) render(now, now / 1000, 0); return; } /* switched off */
   if (bootAt < 0) bootAt = now;
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
   const bt = now - bootAt;
@@ -1634,6 +1692,42 @@ tall.addEventListener('change', () => { if (S) build(S.seed); });
 for (const [label, url] of LINKS) { const a = document.createElement('a'); a.href = url; a.textContent = label; document.getElementById('sr').append(a, ' '); }
 /* typing a new #seed into the address bar doesn't reload the page, so tune to it here */
 addEventListener('hashchange', () => { const h = parseInt(location.hash.slice(1), 10); if (S && Number.isFinite(h) && h !== S.seed) build(h); });
+/* ---------- the remote ----------
+   The TV starts switched off with a remote held up in front of it, its power button pulsing. A click anywhere (or any key) presses
+   the button: the remote dips as if a thumb pushed it, the set switches on, and the hand lowers the remote out of view. The click
+   is also what lets the browser play sound. Tools and tests call powerOn(true) to skip all this. */
+const remote = document.getElementById('remote');
+function powerOn(instant) {
+  if (powered) return;
+  powered = true; onAt = instant ? 0 : performance.now() + 140;
+  document.documentElement.classList.remove('off');
+  if (instant) remote.remove();
+  syncMusic();
+}
+if (powered) remote.remove();
+else {
+  const hand = remote.querySelector('.hand'), pwr = remote.querySelector('.pwr');
+  document.documentElement.classList.add('off');
+  if (!calm) hand.animate([{ transform: 'translate3d(3vh, 58vh, 0) rotateX(-12deg) rotateZ(5deg)' }, { transform: 'none' }], { duration: 800, delay: 120, easing: 'cubic-bezier(.2, .85, .3, 1)', fill: 'backwards' });
+  const press = e => {
+    if (powered) return;
+    e.preventDefault(); e.stopPropagation();
+    powerOn();
+    if (context && !muted) context.resume().then(() => sfx.remote(), () => {});
+    remote.classList.add('lit'); pwr.classList.add('down'); setTimeout(() => pwr.classList.remove('down'), 150);
+    const gone = () => remote.remove();
+    if (calm) { remote.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 300, fill: 'forwards' }).finished.then(gone, gone); return; }
+    /* the push: the far end dips, comes back a touch too far, settles */
+    hand.animate([{ transform: 'none', easing: 'cubic-bezier(.2, .7, .3, 1)' }, { transform: 'translate3d(0, .9vh, 0) rotateX(2.4deg)', offset: .2, easing: 'ease-in-out' },
+      { transform: 'translate3d(0, -.3vh, 0) rotateX(-.6deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 440 });
+    /* then the arm relaxes: a small lift, and the remote swings down and out of view, picking up speed */
+    hand.animate([{ transform: 'none', easing: 'cubic-bezier(.3, 0, .4, 1)' }, { transform: 'translate3d(0, -1.4vh, 0) rotateZ(-.8deg)', offset: .2, easing: 'cubic-bezier(.5, 0, .85, .4)' },
+      { transform: 'translate3d(-5vh, 80vh, 0) rotateZ(10deg) rotateX(-16deg)' }], { duration: 820, delay: 620, fill: 'forwards' }).finished.then(gone, gone);
+  };
+  addEventListener('click', e => { if (!powered) press(e); }, true);
+  addEventListener('keydown', e => { if (!powered && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) press(e); }, true);
+  tall.addEventListener('change', () => { if (tall.matches) powerOn(true); });
+}
 let rz = 0;
 addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (!S || !tall.matches) return; const f = fitPhone(); if (f.k !== lcdK || f.w !== W || f.h !== H) build(S.seed); }, 150); });
 const fonts = ['8px Silkscreen', '8px "Press Start 2P"', '16px VT323', 'bold 30px Michroma', 'bold 30px "Metal Mania"', 'bold 30px Bungee', '20px "Jersey 10"'];
