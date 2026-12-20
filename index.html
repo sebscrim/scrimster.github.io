@@ -510,6 +510,7 @@ const sfx = (() => {
   return {
     boot,
     button() { if (!ready()) return; tv() ? clack() : beep(); },
+    squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
       if (!ready()) return;
       if (tv()) { clack(); const f = hiss('bandpass', 3200, .6, env(.32, .006, .2, .08), .3); f.frequency.exponentialRampToValueAtTime(1800, context.currentTime + .28); }
@@ -753,7 +754,7 @@ const SECTIONS = MENU.map(m => m[0]);
 const PROJECTS = [['THIS', '']];
 const ABOUT = ["hi, i'm seb.", '', 'i made the song too. like it?'];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear']];
-const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY FOR MORE', 'LIMITLESS POTENTIAL', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
+const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY FOR MORE', 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', '100%', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1'];
 /* draw n different items with exactly n random numbers, so a seed keeps its look when lists change length */
 function pickN(a, n, R) { const pool = a.slice(), out = []; for (let i = 0; i < n && pool.length; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out; }
@@ -772,7 +773,7 @@ function wrap(str, font, maxW) {
 }
 
 /* ---------- build a screen from a seed ---------- */
-let S = null, sel = 0, hover = -1, staticUntil = 0, crtOn = 1; let clock = 0, jumpAt = -1e9, bootAt = -1;
+let chAt = 0, S = null, sel = 0, hover = -1, staticUntil = 0, crtOn = 1; let clock = 0, jumpAt = -1e9, bootAt = -1;
 function build(seed) {
   tcache.clear();
   const port = tall.matches; if (port) { const f = fitPhone(); lcdK = f.k; setDims(f.w, f.h); } else setDims(320, 240);
@@ -781,7 +782,8 @@ function build(seed) {
   const R = mulberry32(seed >>> 0); for (let i = 0; i < 6; i++) R();
   const ri = n => Math.floor(R() * n), pick = a => a[ri(a.length)], ch = p => R() < p;
   const base = pick(PALS), rd = R() * 50 - 25;
-  const P = { ramp: base.ramp.map(c => rot(c, rd)), ink: base.ink, hi: rot(base.hi, rd), hot: rot(base.hot, rd) };
+  let P = { ramp: base.ramp.map(c => rot(c, rd)), ink: base.ink, hi: rot(base.hi, rd), hot: rot(base.hot, rd) };
+  if (seed === 1225) P = { ramp: ['#03120a', '#0b3d1c', '#b3121f', '#f4f1e8'], ink: '#f4f1e8', hi: '#ffd34a', hot: '#ff2b2b' };
   pal32 = P.ramp.map(u32); gain = .5 + R() * .42; dmode = ri(3);
   const o = { seed, P, port };
   if (port) {
@@ -821,6 +823,7 @@ function build(seed) {
   o.tickY = o.tickTop ? 0 : H - 13; o.tickSp = (18 + R() * 40) * (ch(.2) ? -1 : 1);
   o.tickInv = ch(.4);
   const msgs = pickN(TICKS, 4, R); msgs.splice(1, 0, 'NOW SHOWING SEED ' + seed);
+  if (seed === 1225) msgs.splice(0, msgs.length, 'MERRY CHRISTMAS', 'NOW SHOWING SEED 1225', 'HO HO HO', 'ALSO CHECK OUT HOLLY JOLLY CRAFT');
   o.tickStr = msgs.join(pick(['  ***  ', '  +++  ', '  ///  ', '  <>  '])) + pick(['  ***  ', '  +++  ']);
   o.hud = pick(['hp', 'visitor', 'clock', 'rec', 'none', 'diag']); o.visitor = String(ri(999999)).padStart(6, '0');
   o.creatures = []; const nc = 1 + ri(3);
@@ -844,6 +847,7 @@ function build(seed) {
   if (port && o.binary) { o.binary.y = o.menuY + 17; o.binary.rows = Math.min(o.binary.rows, 3); }
   o.fx = pick(['none', 'tear', 'vhs', 'ghost', 'roll', 'none']);
   if (S && !calm) jumpAt = clock + 260;
+  if (S) chAt = clock + 260;
   if (S) sfx.channel();
   S = o; sel = 0; hover = -1; staticUntil = clock + 260;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
@@ -901,7 +905,9 @@ function drawScreen(t, frameN) {
       y = (c.mode === 'walkTicker' ? (S.tickTop ? H - 6 : S.tickY) : pn.y - (S.border === 'hazard' ? 4 : 1)) - chh + c.sc;
     } else if (c.mode === 'float') { x = c.fx * W / 320 + Math.sin(t * .5 + c.ph) * 34 - cw / 2; y = c.fy * H / 240 + Math.sin(t * .83 + c.ph * 2) * 22 - chh / 2; flip = Math.cos(t * .5 + c.ph) < 0; }
     else { x = pn.x + pn.w - cw - 8 - c.ph * 6; y = pn.y - chh + c.sc - (S.border === 'hazard' ? 4 : 1); fr = ((t + c.ph) % 3.2) < .15 ? c.blink : c.f[0]; if (((t + c.ph) % 5) < .25) y -= 3; }
+    const jt = (clock - (c.jumpAt || -1e9)) / 450; if (jt >= 0 && jt < 1) y -= Math.sin(jt * Math.PI) * 14;
     x = Math.round(x); y = Math.round(y);
+    hits.push({ x: x - 2, y: y - 2, w: cw + 4, h: chh + 4, critter: c });
     if (flip) { s.save(); s.translate(x + cw, y); s.scale(-1, 1); s.drawImage(fr, 0, 0, cw, chh); s.restore(); } else s.drawImage(fr, x, y, cw, chh);
   }
   /* ticker */
@@ -941,7 +947,50 @@ function drawPost(bt) {
   });
   if ((bt / 400 | 0) % 2) { s.fillStyle = '#44ff44'; s.fillRect(x, y + 2, 7, 12); }
 }
-function drawOSD() { const c = T('SEED ' + S.seed, '16px VT323', '#44ff44', true); put(c, S.mirror ? 12 : W - c.tw - 12, S.hudY); }
+function drawOSD() {
+  const c = T('SEED ' + S.seed, '16px VT323', '#44ff44', true); put(c, S.mirror ? 12 : W - c.tw - 12, S.hudY);
+  /* big channel number for a moment after every channel change, like an old set */
+  if (chAt > 0 && clock - chAt < 1800) { const ch = T('CH ' + String(S.seed).padStart(2, '0'), '32px VT323', '#44ff44', true); put(ch, W - ch.tw - 10, S.tickTop ? 16 : 6); }
+}
+/* secret channels: a few seeds show something else entirely */
+const SECRET = {
+  0(t) { /* test card */
+    const bars = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'], bw = W / 7;
+    bars.forEach((c, i) => { s.fillStyle = c; s.fillRect(Math.round(i * bw), 0, Math.ceil(bw), H * .67); });
+    const low = ['#0000c0', '#131313', '#c000c0', '#131313', '#00c0c0', '#131313', '#c0c0c0'];
+    low.forEach((c, i) => { s.fillStyle = c; s.fillRect(Math.round(i * bw), H * .67, Math.ceil(bw), H * .08); });
+    s.fillStyle = '#101010'; s.fillRect(0, H * .75, W, H * .25);
+    const a = T('REALITV TEST CARD', '16px VT323', '#ffffff', true); put(a, (W - a.tw) / 2, H * .79);
+    const b = T('PLEASE STAND BY', '8px Silkscreen', (t % 1) < .5 ? '#ffffff' : '#808080', true); put(b, (W - b.tw) / 2, H * .79 + 18);
+  },
+  404(t) { /* no signal */
+    s.fillStyle = '#0018b8'; s.fillRect(0, 0, W, H);
+    const a = T('NO SIGNAL', '32px VT323', '#ffffff', true); put(a, (W - a.tw) / 2, H * .36);
+    const b = T('CHANNEL 404 NOT FOUND', '8px Silkscreen', '#ffffff', true); put(b, (W - b.tw) / 2, H * .36 + 34);
+    if ((t % 1.2) < .8) { const c = T('TRY ANOTHER CHANNEL', '8px Silkscreen', '#9fb4ff', true); put(c, (W - c.tw) / 2, H * .36 + 50); }
+  },
+};
+let snow = null;
+function drawSnow(t) { /* channel 1225 */
+  if (!snow || snow.w !== W) { snow = Array.from({ length: 70 }, () => [Math.random() * W, Math.random() * H, .3 + Math.random() * .9]); snow.w = W; }
+  s.fillStyle = '#ffffff';
+  for (const f of snow) { f[1] += f[2] * .6; f[0] += Math.sin(t * 2 + f[2] * 9) * .25; if (f[1] > H) { f[1] = -2; f[0] = Math.random() * W; } s.fillRect(Math.round(f[0]), Math.round(f[1]), f[2] > .8 ? 2 : 1, f[2] > .8 ? 2 : 1); }
+}
+/* screensaver after 2 minutes without input: the realiTV logo bouncing, leaving a dark rainbow trail that fades */
+let lastInput = 0, saver = null;
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel']) addEventListener(ev, () => { lastInput = clock; if (saver) { saver = null; sfx.button(); } }, { passive: true });
+function drawSaver() {
+  if (!saver) { const tr = mk(W, H); tr.getContext('2d').fillStyle = DARK; tr.getContext('2d').fillRect(0, 0, W, H); saver = { x: W * .3, y: H * .4, vx: .9, vy: .7, hue: 0, tr }; }
+  const v = saver, g = v.tr.getContext('2d'), logo = T('realiTV', 'bold 26px Michroma', '#ffffff', true);
+  v.x += v.vx; v.y += v.vy; v.hue = (v.hue + 1.5) % 360;
+  if (v.x < 2 || v.x + logo.tw > W - 2) { v.vx *= -1; v.x = Math.max(2, Math.min(v.x, W - 2 - logo.tw)); }
+  if (v.y < 2 || v.y + 34 > H - 2) { v.vy *= -1; v.y = Math.max(2, Math.min(v.y, H - 36)); }
+  g.globalAlpha = .045; g.fillStyle = DARK; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  const ghost = T('realiTV', 'bold 26px Michroma', hsl2hex(Math.round(v.hue / 10) * 10, .9, .32), false);
+  g.drawImage(ghost, Math.round(v.x) - 2, Math.round(v.y) - 2);
+  s.drawImage(v.tr, 0, 0); put(logo, v.x, v.y);
+}
+function hsl2hex(h, sa, l) { const f = n => { const k = (n + h / 30) % 12, a = sa * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return tohex(f(0) * 255, f(8) * 255, f(4) * 255); }
 
 /* ---------- the tube: three passes ----------
    1 signal:  each scanline filtered like an analog signal (sharp-ish brightness, smeared color),
@@ -1160,8 +1209,12 @@ function frame(now) {
   if (bootAt < 0) bootAt = now;
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
   const bt = now - bootAt;
-  if (!calm && bt < 1500) drawPost(bt); else if (now < staticUntil) drawStatic(); else drawScreen(t, frameN);
-  if (calm || bt >= 1500) drawOSD();
+  if (!saver && clock - lastInput > 120000 && bt > 2000) drawSaver(); /* starts the saver */
+  if (saver) { hits = []; drawSaver(); }
+  else if (!calm && bt < 1500) drawPost(bt); else if (now < staticUntil) drawStatic();
+  else if (SECRET[S.seed]) { hits = []; SECRET[S.seed](t); }
+  else { drawScreen(t, frameN); if (S.seed === 1225) drawSnow(t); }
+  if (!saver && (calm || bt >= 1500)) drawOSD();
   ambient();
   if (gl) render(now, t, dt);
 }
@@ -1172,7 +1225,7 @@ function toScreen(e) {
 }
 const hitAt = e => { const [x, y] = toScreen(e); return hits.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h); };
 view.addEventListener('mousemove', e => { const h = hitAt(e); hover = h ? (h.url || h.i) : -1; view.style.cursor = h ? 'pointer' : 'crosshair'; });
-view.addEventListener('click', e => { const h = hitAt(e); if (!h) return; if (h.url) window.open(h.url, '_blank', 'noopener'); else sel = h.i; });
+view.addEventListener('click', e => { const h = hitAt(e); if (!h) return; if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else sel = h.i; });
 /* swipe across the glass: next or previous seed */
 let sw = null;
 view.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
