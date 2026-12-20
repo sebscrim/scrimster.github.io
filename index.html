@@ -1806,13 +1806,13 @@ else {
     hand.animate([{ transform: 'none', easing: 'cubic-bezier(.2, .7, .3, 1)' }, { transform: 'translate3d(0, .9vh, 0) rotateX(2.4deg)', offset: .2, easing: 'ease-in-out' },
       { transform: 'translate3d(0, -.3vh, 0) rotateX(-.6deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 440 });
     /* then the flourish, a natural flick of a right hand: the remote dips as it is turned a little counter-clockwise (the wind-up),
-       is flicked back the other way so it spins clockwise, flat on the hand like a pen, at an easy pace that slowly runs down (the
+       is flicked back the other way so it spins clockwise, flat on the hand like a pen, about its own middle, at an easy pace that slowly runs down (the
        feel Seb asked for: a nonchalant show-off, nothing hurried), and
        the hand slowly backs it out of view. Nothing pushes it toward the set. It is never lifted: its middle, where the hand would
        be, stays below the bottom edge, so part of it is always hidden and the hand is implied (Seb: a whole remote in view with
        nothing holding it looks wrong). It is out of sight as the set lands on its seed (END). */
     const WIND = 720, END = 150 + OPEN + 750 + SURF.reduce((a, d) => a + d, 0), D = END - 440;
-    const BACK = .06, V0 = 1.3 / 1000, V1 = .5 / 1000, RAMP = 200; /* turns of wind-up; turns per ms at the flick and at the end; ms the flick takes to get going */
+    const BACK = .06, V0 = 1.7 / 1000, V1 = .7 / 1000, RAMP = 200; /* turns of wind-up; turns per ms at the flick and at the end; ms the flick takes to get going */
     const turns = t => { if (t <= WIND) { const u = (t - 440) / (WIND - 440); return -BACK * u * u * (3 - 2 * u); }
       const x = t - WIND, T = END - WIND; if (x < RAMP) return -BACK + V0 * x * x / (2 * RAMP);
       const y = x - RAMP; return -BACK + V0 * RAMP / 2 + V0 * y + (V1 - V0) * y * y / (2 * (T - RAMP)); };
@@ -1824,7 +1824,8 @@ else {
        leans that way (the remote's plane rolled over to the left, its middle further right) and it leaves toward that corner */
     hand.animate([{ transform: 'translate3d(0, 0, 0) rotateZ(0deg)', offset: 0, easing: 'ease-in-out' },
       { transform: 'translate3d(-1vh, 2.5vh, 0) rotateZ(-2deg)', offset: o(WIND), easing: 'ease-in-out' },
-      { transform: 'translate3d(15vh, 10vh, 0) rotateZ(-15deg)', offset: o(1250), easing: 'cubic-bezier(.45, 0, .85, .55)' },
+      { transform: 'translate3d(10vh, -4vh, 0) rotateZ(-14deg)', offset: o(1150), easing: 'ease-in-out' }, /* brought up just enough that its middle sits near the bottom edge: the spin is seen to turn about the middle, and the edge still cuts a piece off */
+      { transform: 'translate3d(13vh, -1vh, 0) rotateZ(-16deg)', offset: o(2050), easing: 'cubic-bezier(.45, 0, .85, .55)' }, /* held there, turning in place, then backed out */
       { transform: 'translate3d(60vh, 98vh, 0) rotateZ(-27deg)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
   };
   addEventListener('click', e => { if (!powered) press(e); }, true);
