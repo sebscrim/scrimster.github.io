@@ -324,10 +324,12 @@
   /* The remote is in your own shadow, in a dark room (Seb): a dark film lies over the body and every key except the power key,
      which is a light and must not be dimmed by it (it sits above the film, z-index 2). */
   .rc::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: #000; opacity: .44; }
-  /* when the set comes on, its light falls on the far end of the remote */
-  .rc::after { z-index: 1; content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s .2s;
+  /* when the set comes on, its light falls on the far end of the remote; it is gone again before the spin, since light from the
+     set cannot turn with the remote */
+  .rc::after { z-index: 1; content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
     background: linear-gradient(180deg, #c8d8ff2e, transparent 45%); }
-  #remote.lit .rc::after { opacity: 1; }
+  #remote.lit .rc::after { animation: tvlight .9s ease-out 1 both; }
+  @keyframes tvlight { 28% { opacity: 1; } 48% { opacity: 1; } 100% { opacity: 0; } }
   .rc .wall { position: absolute; top: 8em; bottom: 12em; width: 7em; background: linear-gradient(180deg, #0c0c0b, #050505); }
   .rc .wall.l { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
   .rc .wall.r { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
@@ -1984,7 +1986,10 @@ else {
     e.preventDefault(); e.stopPropagation();
     powerOn();
     if (context && !muted) context.resume().then(() => sfx.remote(), () => {});
+    const glow = getComputedStyle(pwr), from = { filter: glow.filter, boxShadow: glow.boxShadow }; /* the POWER light as it is at this moment in its pulse */
     remote.classList.add('lit'); pwr.classList.add('down'); setTimeout(() => pwr.classList.remove('down'), 150);
+    /* the POWER light fades out once the set is on, down to an unlit key in the same shadow as the rest, so no glowing key goes round in the spin (Seb, 2026-12-20) */
+    pwr.animate([from, { filter: 'brightness(.34)', boxShadow: '0 1.25em 0 #4f1211, 0 2.2em 1.6em #000c, inset 0 .4em .2em #ffffff2e, inset 0 -.6em .6em #0000004d' }], { duration: calm ? 250 : 520, easing: 'ease-out', fill: 'forwards' });
     const gone = () => remote.remove();
     if (calm) { remote.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 300, fill: 'forwards' }).finished.then(gone, gone); return; }
     /* the push: the far end dips, comes back a touch too far, settles */
