@@ -459,7 +459,7 @@ const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1]];
 /* not in the rotation: the song joke's last resort (track number TRACKS.length). Mozart, Eine kleine Nachtmusik, first movement; a public-domain recording from Musopen via Wikimedia Commons */
-const ENCORE = ['music-mozart.mp3?v=1', 1], CHEER = 'yay.mp3?v=2', track = i => TRACKS[i] || ENCORE;
+const ENCORE = ['music-mozart.mp3?v=1', 1], CHEER = 'yay.mp3?v=2', BOOM = 'boom.mp3?v=1', track = i => TRACKS[i] || ENCORE;
 /* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
    onAt: when the picture comes on, a moment after the button press. */
 let powered = tall.matches, onAt = 0;
@@ -595,7 +595,7 @@ prepareMusic();
    Phone: key beeps, a digital chirp on a new seed, a two-note power-on.
    They go through the music's audio context, so the mute button silences them too. */
 const sfx = (() => {
-  let out, noise, tvBed, booted = false, cheer = null, cheerUp = null;
+  let out, noise, tvBed, booted = false; const clips = {};
   const tv = () => !tall.matches;
   function ready() {
     if (!context || context.state !== 'running') return false;
@@ -620,6 +620,13 @@ const sfx = (() => {
     const o = context.createOscillator(); o.type = type; o.frequency.setValueAtTime(hz, at);
     if (toHz) o.frequency.exponentialRampToValueAtTime(toHz, at + dur);
     o.connect(g); o.start(at); o.stop(at + dur + .05); return o;
+  }
+  function clip(url) { /* a recorded sound, fetched and decoded once */
+    if (context && !clips[url]) clips[url] = fetch(url).then(r => { if (!r.ok) throw new Error('no sound'); return r.arrayBuffer(); }).then(a => context.decodeAudioData(a)).catch(() => { clips[url] = null; return null; });
+    return clips[url] || Promise.resolve(null);
+  }
+  function playClip(url, level) { const asked = performance.now(); /* dropped if it would come in more than 1.5 s late */
+    clip(url).then(b => { if (!b || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(), g = context.createGain(); g.gain.value = level; src.buffer = b; src.connect(g).connect(out); src.start(); });
   }
   function clack(at = context.currentTime) { /* TV button: plastic click and a little body */
     hiss('bandpass', 2600, 1.2, env(.5, .001, .004, .03, at), .04, at);
@@ -655,10 +662,11 @@ const sfx = (() => {
     remote() { if (!ready()) return; const at = context.currentTime; /* a soft rubber key */
       hiss('bandpass', 1900, 1.4, env(.3, .001, .003, .025, at), .03, at); tone('sine', 230, env(.2, .002, 0, .045, at), .05, at, 120); },
     button() { if (!ready()) return; tv() ? clack() : beep(); },
-    warm() { /* fetch the cheer while the song joke's box is open, so YES plays it at once */
-      if (context && !cheerUp) cheerUp = fetch(CHEER).then(r => { if (!r.ok) throw new Error('no cheer'); return r.arrayBuffer(); }).then(a => context.decodeAudioData(a)).then(b => { cheer = b; }).catch(() => { cheerUp = null; }); },
-    yay(pops) { if (!ready()) return; const at = context.currentTime, asked = performance.now(); /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
-      this.warm(); cheerUp.then(() => { if (!cheer || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(), g = context.createGain(); g.gain.value = .7; /* Seb: full level was "a tiny bit too loud" */ src.buffer = cheer; src.connect(g).connect(out); src.start(); });
+    warm() { clip(CHEER); }, /* fetch the cheer while the song joke's box is open, so YES plays it at once */
+    warmBoom() { clip(BOOM); },
+    boom() { if (ready()) playClip(BOOM, .5); },
+    yay(pops) { if (!ready()) return; const at = context.currentTime; /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
+      playClip(CHEER, .7); /* Seb: full level was "a tiny bit too loud" */
       for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
@@ -1354,7 +1362,7 @@ function build(seed, passing) {
   if (S && !calm) jumpAt = clock + 130;
   if (S) chAt = clock + 130;
   if (S) sfx.channel();
-  S = o; sel = 0; hover = -1; askOpen = false; staticUntil = clock + 130;
+  S = o; sel = 0; hover = -1; askOpen = false; blasts = []; staticUntil = clock + 130;
   if (passing) return; /* a seed flipped past at switch-on leaves the address alone */
   surf = null;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
@@ -1418,6 +1426,45 @@ function drawParty(frameN) {
     put(c, Math.round((W - c.tw) / 2), Math.round(H * .34)); }
   if (!left && e > 3.6) partyAt = 0;
 }
+/* ---------- the bomb gag (Seb's idea) ----------
+   When a bomb touches another creature it blows up and the creature goes cartoon toasty: burnt black with wide white eyes, smoking,
+   for TOAST ms. The bomb is gone for BOMB_BACK ms, blinks back in on its usual path, and cannot go off again until BOMB_ARM ms after
+   the blast (or 2.5 s after a new seed). Two bombs that touch both go off. */
+const BOMB_BACK = 8000, BOMB_ARM = 14000, TOAST = 6000;
+let blasts = [];
+function toasty(c, fr) { /* the frame burnt to soot, with a pair of wide cartoon eyes */
+  const m = c.toast || (c.toast = new Map()); let cv = m.get(fr); if (cv) return cv;
+  const w = fr.width, h = fr.height, d = fr.getContext('2d', MEM).getImageData(0, 0, w, h), q = new Uint32Array(d.data.buffer), SOOT = u32('#17171d'), ASH = u32('#30303a'), INK = u32('#07070d'), WHITE = u32('#ffffff');
+  for (let i = 0; i < q.length; i++) if (q[i] >>> 24) q[i] = q[i] === INK ? INK : ((i % w) * 3 + ((i / w) | 0) * 5) % 7 === 0 ? ASH : SOOT;
+  const big = w >= 15, ew = big ? 3 : 2, gap = big ? 3 : 2, x0 = Math.floor((w - gap) / 2) - ew, y0 = Math.round(h * .34) - (big ? 1 : 0);
+  for (const [ex, px] of [[x0, x0 + ew - 1], [w - x0 - ew, w - x0 - ew]]) for (let y = 0; y < ew; y++) for (let x = 0; x < ew; x++) { const k = (y0 + y) * w + ex + x;
+    if (q[k] >>> 24) q[k] = y === ew - 1 && ex + x === px ? INK : WHITE; } /* pupils low and turned in: dazed */
+  cv = mkMem(w, h); cv.getContext('2d', MEM).putImageData(d, 0, 0); m.set(fr, cv); return cv;
+}
+function bombCheck() {
+  const gone = c => c.kind === 'bomb' && c.boomAt && clock - c.boomAt < BOMB_BACK;
+  const boom = b => { const [x, y, w, h] = b.at; b.boomAt = clock; b.armAt = clock + BOMB_ARM; sfx.boom();
+    blasts.push({ at: clock, x: x + w / 2, y: y + h / 2 + 2, bits: Array.from({ length: 10 }, (_, i) => { const a = i * .628 + Math.random() * .5, v = 55 + Math.random() * 70; return [Math.cos(a) * v, Math.sin(a) * v - 45, ['#ffe14a', '#ff8a1a', '#3a3a46'][i % 3]]; }) }); };
+  for (const b of S.creatures) { if (b.kind !== 'bomb') continue;
+    if (b.armAt == null) { b.armAt = clock + 2500; sfx.warmBoom(); }
+    if (clock < b.armAt || gone(b)) continue;
+    const [bx, by, bw, bh] = b.at, near = S.creatures.filter(c => { if (c === b || gone(c)) return false; const [x, y, w, h] = c.at; return bx + bw - 2 > x && x + w - 2 > bx && by + bh - 2 > y && y + h - 2 > by; });
+    if (!near.length) continue;
+    boom(b); for (const c of near) { if (c.kind === 'bomb') boom(c); else { c.toastAt = clock; c.jumpAt = clock; } }
+  }
+}
+function drawBlasts() {
+  blasts = blasts.filter(b => { const e = (clock - b.at) / 1000, cx = Math.round(b.x), cy = Math.round(b.y); let left = 0;
+    if (e < .5) { /* the fireball: white, then yellow in orange, opening into a ragged ring */
+      const r = 5 + 15 * Math.sqrt(e / .5), hole = e < .22 ? -1 : r * (e - .22) / .26, R1 = Math.ceil(r) + 2;
+      for (let y = -R1; y <= R1; y++) for (let x = -R1; x <= R1; x++) { const n = ((x * 7 + y * 13 + (x * y & 3) * 5) & 7) / 8, d = Math.hypot(x, y) + n * 3 - 1.5;
+        if (d > r || d < hole) continue; s.fillStyle = e < .07 && !calm ? '#ffffff' : d < r * .32 && e < .2 ? '#ffffff' : d < r * .68 ? '#ffe14a' : d < r - 1.5 ? '#ff8a1a' : '#c2410c'; s.fillRect(cx + x, cy + y, 1, 1); } }
+    if (e > .15 && e < 1.5) for (let k = 0; k < 5; k++) { const u = (e - .15) / 1.35 + k * .04; if (u >= 1) continue; /* smoke puffs: rise, drift and shrink away */
+      const z = Math.max(1, Math.round(5 * (1 - u))); s.fillStyle = k & 1 ? '#6a6a76' : '#44444e'; s.fillRect(Math.round(cx + (k - 2) * 5 + Math.sin(u * 5 + k) * 3 - z / 2), Math.round(cy - 4 - u * (16 + k * 3) - z / 2), z, z); }
+    for (const [vx, vy, col] of b.bits) { const x = b.x + vx * e, y = b.y + vy * e + 130 * e * e; if (y > H + 2) continue; left++; /* bits fly out and fall off the screen */
+      const z = e < .5 ? 2 : 1; s.fillStyle = col; s.fillRect(Math.round(x), Math.round(y), z, z); }
+    return e < 1.5 || left > 0; });
+}
 function drawScreen(t, frameN) {
   const P = S.P, pn = S.panel;
   if (frameN % 2 === 0) S.field(t);
@@ -1467,7 +1514,7 @@ function drawScreen(t, frameN) {
   for (const p of S.pins) { const px = Math.round(p.x), py = Math.round(p.y + (p.bob >= 0 ? Math.round(Math.sin(t * 2 + p.bob) * 1.5) : 0));
     if (p.deco === 'flames') drawFlames(px, py, p.c.width, t);
     s.drawImage(p.c, px, py); if (p.deco !== 'none' && p.deco !== 'flames') drawDeco(p.deco, px, py, p.c.width, p.c.height, t); }
-  /* creatures */
+  /* creatures: where each one is this frame, then the bomb check, then the drawing */
   for (const c of S.creatures) {
     const cw = c.w * c.sc, chh = c.h * c.sc; let x, y, flip = false, fr = c.f[Math.floor(t * (c.kind === 'tornado' ? 11 : 5) + c.ph) % c.f.length];
     if (c.kind === 'tornado') { const a = t * .4 + c.ph; x = W / 2 + Math.cos(a) * (W / 2 - 24) - cw / 2 + Math.sin(t * 6 + c.ph) * 2; y = H / 2 + Math.sin(a) * (H / 2 - 32) - chh / 2; } /* round and round the screen */
@@ -1478,7 +1525,13 @@ function drawScreen(t, frameN) {
     } else if (c.mode === 'float') { x = c.fx * W / 320 + Math.sin(t * .5 + c.ph) * 34 - cw / 2; y = c.fy * H / 240 + Math.sin(t * .83 + c.ph * 2) * 22 - chh / 2; flip = Math.cos(t * .5 + c.ph) < 0; }
     else { x = pn.x + pn.w - cw - 8 - c.ph * 6; y = pn.y - chh + c.sc - (S.border === 'hazard' ? 4 : 1); fr = ((t + c.ph) % 3.2) < .15 ? c.blink : c.f[0]; if (((t + c.ph) % 5) < .25) y -= 3; }
     const jt = (clock - (c.jumpAt || -1e9)) / 450; if (jt >= 0 && jt < 1) y -= Math.sin(jt * Math.PI) * 14;
-    x = Math.round(x); y = Math.round(y);
+    c.at = [Math.round(x), Math.round(y), cw, chh, flip, fr];
+  }
+  bombCheck();
+  for (const c of S.creatures) { const [x, y, cw, chh, flip] = c.at, back = c.boomAt ? clock - c.boomAt - BOMB_BACK : 1e9, ta = clock - (c.toastAt || -1e9); let fr = c.at[5];
+    if (back < 0 || (back < 600 && !calm && (frameN & 2))) continue; /* a bomb that went off is gone, then blinks back in */
+    if (ta < TOAST) { if (ta < TOAST - 600 || (!calm && (Math.floor(ta / 100) & 1))) fr = toasty(c, fr); /* shakes the soot off at the end */
+      for (let k = 0; k < 3; k++) { const u = (ta / 900 + k / 3) % 1, z = u < .55 ? 2 : 1; s.fillStyle = k & 1 ? '#8d8d99' : '#5c5c68'; s.fillRect(Math.round(x + cw / 2 - 1 + Math.sin(u * 6 + k * 2) * 2.5), Math.round(y - 3 - u * 11), z, z); } }
     hits.push({ x: x - 2, y: y - 2, w: cw + 4, h: chh + 4, critter: c });
     if (flip) { s.save(); s.translate(x + cw, y); s.scale(-1, 1); s.drawImage(fr, 0, 0, cw, chh); s.restore(); } else s.drawImage(fr, x, y, cw, chh);
   }
@@ -1493,6 +1546,7 @@ function drawScreen(t, frameN) {
   else if (S.hud === 'clock') put(T(new Date().toTimeString().slice(0, 8), '16px VT323', P.ink, true), hx, hy);
   else if (S.hud === 'diag') { const st = sysState(); put(T((S.port ? 'LCD' : 'TUBE') + ':' + st.tube + ' SND:' + st.snd, '8px Silkscreen', '#44ff44', true), hx, hy + 2); }
   else if (S.hud === 'rec') { if ((t % 1) < .6) { s.fillStyle = '#ff2020'; s.fillRect(hx, hy + 3, 6, 6); } put(T('REC', '16px VT323', '#ffffff', true), hx + 10, hy - 1); }
+  if (blasts.length) drawBlasts();
   if (askOpen && kind !== 'about') askOpen = false;
   if (askOpen) drawAsk();
   if (partyAt) drawParty(frameN);
