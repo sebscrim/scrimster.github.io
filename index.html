@@ -1198,10 +1198,10 @@ function pinSmiley(P) { const c = mk(19, 19), x = c.getContext('2d'); x.beginPat
 const MENU = [['ABOUT', 'about'], ['PROJECTS', 'projects'], ['CLICK HERE!!!', 'links']];
 const SECTIONS = MENU.map(m => m[0]);
 /* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
-const PROJECTS = [['THIS', "you're looking at it"], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
+const PROJECTS = [['SEBSCR.IM', "you're looking at it"], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
 const ABOUT = ["hi, i'm seb.", '', 'i made the song too. u like it?'];
-const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear']];
+const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear'], ['sebscrim.itch.io', 'https://sebscrim.itch.io/']];
 const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY FOR MORE', 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1', 'BANG', 'COOL!', 'CRAZY'];
 /* draw n different items with exactly n random numbers, so a seed keeps its look when lists change length */
@@ -1727,8 +1727,8 @@ function frame(now) {
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
   const bt = now - bootAt;
   if (surf && !saver && bt >= OPEN + 750) { /* the picture is up: flip on, or land */
-    if (!surf.at) surf.at = now + SURF[0];
-    else if (now >= surf.at) { if (++surf.n < SURF.length) { build(surfSeed(), true); surf.at = now + SURF[surf.n]; } else land(); }
+    if (!surf.at) surf.at = bootAt + OPEN + 750 + SURF[0]; /* counted from switch-on, not from this frame, so the flips stay in step with the remote's spin */
+    else if (now >= surf.at) { if (++surf.n < SURF.length) { build(surfSeed(), true); surf.at += SURF[surf.n]; } else land(); }
   }
   if (!saver && clock - lastInput > 120000 && bt > 2000) drawSaver(); /* starts the saver */
   if (saver) { hits = []; drawSaver(); }
@@ -1805,9 +1805,25 @@ else {
     /* the push: the far end dips, comes back a touch too far, settles */
     hand.animate([{ transform: 'none', easing: 'cubic-bezier(.2, .7, .3, 1)' }, { transform: 'translate3d(0, .9vh, 0) rotateX(2.4deg)', offset: .2, easing: 'ease-in-out' },
       { transform: 'translate3d(0, -.3vh, 0) rotateX(-.6deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 440 });
-    /* then the arm relaxes: a small lift, and the remote swings down and out of view, picking up speed */
-    hand.animate([{ transform: 'none', easing: 'cubic-bezier(.3, 0, .4, 1)' }, { transform: 'translate3d(0, -1.4vh, 0) rotateZ(-.8deg)', offset: .2, easing: 'cubic-bezier(.5, 0, .85, .4)' },
-      { transform: 'translate3d(-5vh, 80vh, 0) rotateZ(10deg) rotateX(-16deg)' }], { duration: 820, delay: 620, fill: 'forwards' }).finished.then(gone, gone);
+    /* then the flourish: the remote is spun flat on the hand, like a pen, while the hand pulls it back out of view. It is never
+       lifted: its middle, where the hand would be, stays below the bottom edge, so part of it is always hidden and the hand is
+       implied (Seb: a whole remote in view with nothing holding it looks wrong). The spin is timed to the channel flips above: the remote has turned a whole number of times, so points at the set again,
+       at the moment the first picture comes up and at every flip after it, slowing as the flips do, and it is out of sight as the
+       set lands on its seed. Turns at each moment: a small wind-up the other way, two turns while the set warms up, then one a flip. */
+    const FIRST = 150 + OPEN + 750, knots = [[440, 0], [640, -.04], [FIRST, 2]];
+    for (const d of SURF) knots.push([knots[knots.length - 1][0] + d, knots[knots.length - 1][1] + 1]);
+    const END = knots[knots.length - 1][0], D = END - 440, rise = (i) => (knots[i + 1][1] - knots[i][1]) / (knots[i + 1][0] - knots[i][0]);
+    const pace = knots.map((k, i) => i === 0 ? 0 : i === knots.length - 1 ? rise(i - 1) : rise(i - 1) * rise(i) <= 0 ? 0 : (rise(i - 1) + rise(i)) / 2);
+    const turns = t => { let i = 0; while (i < knots.length - 2 && t > knots[i + 1][0]) i++; /* smooth curve through the knots */
+      const [t0, y0] = knots[i], [t1, y1] = knots[i + 1], h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * pace[i] + (3 * u2 - 2 * u3) * y1 + (u3 - u2) * h * pace[i + 1]; };
+    const rc = remote.querySelector('.rc'), rest = getComputedStyle(rc).transform, spin = [];
+    for (let i = 0; i <= 80; i++) spin.push({ offset: i / 80, transform: `${rest} translateY(-50%) rotateZ(${(turns(440 + D * i / 80) * 360).toFixed(2)}deg) translateY(50%)` }); /* about its own middle */
+    rc.animate(spin, { duration: D, delay: 440, fill: 'forwards' });
+    const o = t => (t - 440) / D;
+    hand.animate([{ transform: 'none', offset: 0, easing: 'ease-in-out' }, { transform: 'translate3d(0, 1.2vh, 0)', offset: o(640), easing: 'cubic-bezier(.2, .7, .3, 1)' },
+      { transform: 'translate3d(-3vh, 8vh, 0)', offset: o(1000), easing: 'ease-in-out' }, { transform: 'translate3d(-5vh, 11vh, 0)', offset: o(2100), easing: 'cubic-bezier(.5, 0, .9, .6)' },
+      { transform: 'translate3d(-8vh, 84vh, 0)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
   };
   addEventListener('click', e => { if (!powered) press(e); }, true);
   addEventListener('keydown', e => { if (!powered && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) press(e); }, true);
