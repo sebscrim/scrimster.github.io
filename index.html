@@ -1573,7 +1573,8 @@ function drawScreen(t, frameN) {
   if (askOpen && kind !== 'about') askOpen = false;
   if (askOpen) drawAsk();
   if (partyAt) drawParty(frameN);
-  /* screen-space effects */
+  /* screen-space effects: bad-signal glitches, so they go with the tube/LCD effect switch (off = a clean, steady picture; Seb, 2026-12-20) */
+  if (!crtOn) return;
   if (S.fx === 'tear' && ((t * 1.7) % 4) < .12) { const y = 20 + Math.floor(Math.random() * (H - 60)), hh = 4 + Math.floor(Math.random() * 14), dx = Math.floor(Math.random() * 16) - 8; s.drawImage(scr, 0, y, W, hh, dx, y, W, hh); }
   if (S.fx === 'vhs') { const yb = S.tickTop ? H - 7 : S.tickY - 7; for (let r = 0; r < 6; r++) s.drawImage(scr, 0, yb + r, W, 1, Math.floor(Math.random() * 14) - 7, yb + r, W, 1); s.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 14; k++) s.fillRect(Math.random() * W, yb + Math.random() * 6, 2 + Math.random() * 10, 1); }
 }
