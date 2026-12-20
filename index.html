@@ -1370,7 +1370,7 @@ function build(seed, passing) {
   if (S && !calm) jumpAt = clock + 130;
   if (S) chAt = clock + 130;
   if (S) sfx.channel();
-  S = o; sel = 0; hover = -1; askOpen = false; blasts = []; staticUntil = clock + 130;
+  S = o; sel = 0; hover = -1; askOpen = false; blasts = []; drag = null; staticUntil = clock + 130;
   if (passing) return; /* a seed flipped past at switch-on leaves the address alone */
   surf = null;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
@@ -1440,6 +1440,17 @@ function drawParty(frameN) {
    the blast (or 2.5 s after a new seed). Two bombs that touch both go off. */
 const BOMB_BACK = 8000, BOMB_ARM = 14000, TOAST = 6000;
 let blasts = [];
+/* ---------- dragging creatures (Seb's idea) ----------
+   A creature can be picked up with the mouse or a finger and carried around the screen. Let go, it is pulled back onto its usual
+   path (most of the way in about a second; PULL_BACK is how fast). A press that does not move 3 dots is still a click: it hops and squeaks. */
+const PULL_BACK = 380;
+let drag = null; /* { c, gx, gy: where on the creature it was taken hold of; sx, sy: where the pointer went down; moved } */
+function grab(e) { const h = hitAt(e); if (!h || !h.critter) return false; const [x, y] = toScreen(e), c = h.critter; drag = { c, gx: x - c.at[0], gy: y - c.at[1], sx: x, sy: y, moved: false }; return true; }
+function carry(e) { if (!drag) return; const [x, y] = toScreen(e);
+  if (!drag.moved) { if (Math.hypot(x - drag.sx, y - drag.sy) < 3) return; drag.moved = true; sfx.squeak(); }
+  drag.c.held = [x - drag.gx, y - drag.gy]; }
+function letGo() { if (!drag) return false; const c = drag.c, moved = drag.moved; drag = null; /* true when it was really carried */
+  if (c.held) { c.off = [c.held[0] - c.home[0], c.held[1] - c.home[1]]; c.freeAt = clock; c.held = null; } return moved; }
 function toasty(c, fr) { /* the frame burnt to soot, with a pair of wide cartoon eyes */
   const m = c.toast || (c.toast = new Map()); let cv = m.get(fr); if (cv) return cv;
   const w = fr.width, h = fr.height, d = fr.getContext('2d', MEM).getImageData(0, 0, w, h), q = new Uint32Array(d.data.buffer), SOOT = u32('#17171d'), ASH = u32('#30303a'), INK = u32('#07070d'), WHITE = u32('#ffffff');
@@ -1533,11 +1544,15 @@ function drawScreen(t, frameN) {
     } else if (c.mode === 'float') { x = c.fx * W / 320 + Math.sin(t * .5 + c.ph) * 34 - cw / 2; y = c.fy * H / 240 + Math.sin(t * .83 + c.ph * 2) * 22 - chh / 2; flip = Math.cos(t * .5 + c.ph) < 0; }
     else { x = pn.x + pn.w - cw - 8 - c.ph * 6; y = pn.y - chh + c.sc - (S.border === 'hazard' ? 4 : 1); fr = ((t + c.ph) % 3.2) < .15 ? c.blink : c.f[0]; if (((t + c.ph) % 5) < .25) y -= 3; }
     const jt = (clock - (c.jumpAt || -1e9)) / 450; if (jt >= 0 && jt < 1) y -= Math.sin(jt * Math.PI) * 14;
+    c.home = [x, y]; /* where its routine has it; a creature that was dragged is held at the pointer, then pulled back here */
+    if (c.held) { x = c.held[0] = Math.max(-cw / 2, Math.min(W - cw / 2, c.held[0])); y = c.held[1] = Math.max(-chh / 2, Math.min(H - chh / 2, c.held[1])); }
+    else if (c.off) { const k = Math.exp(-(clock - c.freeAt) / PULL_BACK); if (k < .02) c.off = null; else { x += c.off[0] * k; y += c.off[1] * k; } }
     c.at = [Math.round(x), Math.round(y), cw, chh, flip, fr];
   }
   bombCheck();
   for (const c of S.creatures) { const [x, y, cw, chh, flip] = c.at, back = c.boomAt ? clock - c.boomAt - BOMB_BACK : 1e9, ta = clock - (c.toastAt || -1e9); let fr = c.at[5];
-    if (back < 0 || (back < 600 && !calm && (frameN & 2))) continue; /* a bomb that went off is gone, then blinks back in */
+    if (back < 0) { if (drag && drag.c === c) drag = null; c.held = c.off = null; continue; } /* a bomb that went off is gone (and slips out of the hand) */
+    if (back < 600 && !calm && (frameN & 2)) continue; /* then it blinks back in */
     if (ta < TOAST) { if (ta < TOAST - 600 || (!calm && (Math.floor(ta / 100) & 1))) fr = toasty(c, fr); /* shakes the soot off at the end */
       for (let k = 0; k < 3; k++) { const u = (ta / 900 + k / 3) % 1, z = u < .55 ? 2 : 1; s.fillStyle = k & 1 ? '#8d8d99' : '#5c5c68'; s.fillRect(Math.round(x + cw / 2 - 1 + Math.sin(u * 6 + k * 2) * 2.5), Math.round(y - 3 - u * 11), z, z); } }
     hits.push({ x: x - 2, y: y - 2, w: cw + 4, h: chh + 4, critter: c });
@@ -1904,13 +1919,23 @@ function toScreen(e) {
   return [u * W, (1 - vv) * H];
 }
 const hitAt = e => { const [x, y] = toScreen(e); return hits.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h); };
-view.addEventListener('mousemove', e => { const h = hitAt(e); hover = h ? (h.key || h.url || h.i) : -1; view.style.cursor = h && !h.block ? 'pointer' : 'crosshair'; });
-view.addEventListener('click', e => { const h = hitAt(e); if (!h || h.block) return; if (h.act) h.act(); else if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else sel = h.i; });
+view.addEventListener('mousemove', e => { const h = hitAt(e); hover = h ? (h.key || h.url || h.i) : -1; view.style.cursor = drag && drag.moved ? 'grabbing' : h && !h.block ? (h.critter ? 'grab' : 'pointer') : 'crosshair'; });
+/* carrying a creature: the mouse through pointer events (kept while it leaves the screen), a finger through touch events further down */
+let carriedAt = -1e9;
+view.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && e.button === 0 && S && grab(e)) view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') carry(e); });
+for (const ev of ['pointerup', 'pointercancel']) view.addEventListener(ev, e => { if (e.pointerType !== 'touch' && letGo()) carriedAt = performance.now(); });
+view.addEventListener('click', e => { if (performance.now() - carriedAt < 400) return; /* the click that ends a carry is not a click */
+  const h = hitAt(e); if (!h || h.block) return; if (h.act) h.act(); else if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else sel = h.i; });
 /* swipe across the glass: next or previous seed */
 let sw = null;
 view.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
 view.addEventListener('touchend', e => { if (!sw || !S) return; const c = e.changedTouches[0], dx = c.clientX - sw[0], dy = c.clientY - sw[1]; sw = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 2) build(dx < 0 ? S.seed + 1 : Math.max(0, S.seed - 1)); }, { passive: true });
+/* a finger that lands on a creature carries it instead of swiping; a tap still makes it hop */
+view.addEventListener('touchstart', e => { if (S && e.touches.length === 1 && grab(e.touches[0])) { sw = null; e.preventDefault(); } }, { passive: false });
+view.addEventListener('touchmove', e => { if (drag) { carry(e.touches[0]); e.preventDefault(); } }, { passive: false });
+for (const ev of ['touchend', 'touchcancel']) view.addEventListener(ev, e => { if (!drag) return; const c = drag.c; if (!letGo() && ev === 'touchend') { c.jumpAt = clock; sfx.squeak(); } e.preventDefault(); }, { passive: false });
 const effects = document.querySelectorAll('[data-act="fx"]');
 const ACT = {
   seed() { build(Math.floor(Math.random() * 100000)); },
