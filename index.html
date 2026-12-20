@@ -998,7 +998,7 @@ function fieldOf(kind, R, ri) {
 }
 
 /* ---------- chrome / layered title ---------- */
-function makeTitle(str, fam, R, ri, pick, P, maxW) {
+function makeTitle(str, fam, R, ri, pick, P, maxW, shine) {
   const m = mk(1, 1).getContext('2d'); const style = fam.includes('Times') ? 'italic bold ' : 'bold ';
   let px = 33; do { px--; m.font = `${style}${px}px ${fam}`; } while (m.measureText(str).width > maxW && px > 14);
   const tw = Math.ceil(m.measureText(str).width), rings = 1 + ri(3), ex = ri(5), pad = rings + 3;
@@ -1025,7 +1025,34 @@ function makeTitle(str, fam, R, ri, pick, P, maxW) {
     else if (q <= rings) out[i] = rc[q - 1];
   }
   const tc = mkMem(w, h); tc.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(out.buffer), w, h), 0, 0);
-  tc.y0 = y0 - rings; tc.hh = y1 - y0 + 1 + rings * 2 + ex; return tc;
+  tc.y0 = y0 - rings; tc.hh = y1 - y0 + 1 + rings * 2 + ex;
+  if (shine) { /* the letter faces alone, for titleShine to cut its glint to, and the top right corner of the last letter for the twinkle */
+    const face = new Uint32Array(w * h); let fx = 0, fy = h;
+    for (let i = 0; i < w * h; i++) if (dist[i] === 0) { face[i] = 0xffffffff; if (i % w > fx) fx = i % w; }
+    for (let i = 0; i < w * h; i++) if (dist[i] === 0 && i % w >= fx - 2 && i / w < fy) fy = (i / w) | 0;
+    tc.mask = mkMem(w, h); tc.mask.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(face.buffer), w, h), 0, 0);
+    /* the glint itself: a leaning white bar with dithered edges and a thin line trailing it */
+    const fh = y1 - y0 + 1, lean = Math.ceil(fh * .5), bw = lean + 18, band = new Uint32Array(bw * fh);
+    for (let y = 0; y < fh; y++) for (let k = 0; k < 18; k++) { const xx = k + ((fh - 1 - y) >> 1);
+      if (k < 2 || (k >= 5 && k < 7 && (xx + y) & 1) || (k >= 7 && k < 14) || (k >= 14 && k < 16 && (xx + y) & 1)) band[y * bw + xx] = 0xffffffff; }
+    tc.band = mkMem(bw, fh); tc.band.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(band.buffer), bw, fh), 0, 0);
+    tc.glint = mkMem(w, h); tc.f0 = y0; tc.f1 = y1; tc.fx = fx; tc.fy = fy;
+  }
+  return tc;
+}
+/* A rare title extra: a glint runs the length of the letters like light down a sword blade, then twinkles at the tip. */
+function titleShine(tc, x, y, t) {
+  if (S.shineAt === undefined) S.shineAt = t + 1.2;
+  const u = t - S.shineAt; if (u < 0) return;
+  const SPEED = 330, bw = tc.band.width, pos = Math.round(u * SPEED) - bw;
+  if (pos < tc.width) {
+    const g = tc.glint.getContext('2d', MEM); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, tc.width, tc.height);
+    g.drawImage(tc.band, pos, tc.f0); g.globalCompositeOperation = 'destination-in'; g.drawImage(tc.mask, 0, 0);
+    s.drawImage(tc.glint, x, y);
+  }
+  const k = Math.floor((u - (tc.fx + bw - 8) / SPEED) / .06); /* the twinkle starts as the bar leaves the last letter */
+  if (k >= 0 && k < 5) { const a = [1, 2, 4, 2, 1][k], cx = x + tc.fx, cy = y + tc.fy; s.fillStyle = '#fff'; s.fillRect(cx - a, cy, a * 2 + 1, 1); s.fillRect(cx, cy - a, 1, a * 2 + 1); }
+  else if (k >= 5 && pos >= tc.width) S.shineAt = t + 4 + Math.random() * 4;
 }
 
 /* ---------- creatures ---------- */
@@ -1217,7 +1244,7 @@ function build(seed) {
   o.body = '8px Silkscreen';
   o.lh = o.body.includes('VT323') ? 11 : 10;
   o.menuFont = pick(['8px "Press Start 2P"', '8px Silkscreen', '16px VT323']);
-  o.title = makeTitle(pick(['SEBSCR.IM', 'sebscr.im', 'SEBSCR.IM']), pick(['Michroma', '"Metal Mania"', 'Bungee', '"Times New Roman"']), R, ri, pick, P, port ? W - 18 : 262);
+  o.title = makeTitle(pick(['SEBSCR.IM', 'sebscr.im', 'SEBSCR.IM']), pick(['Michroma', '"Metal Mania"', 'Bungee', '"Times New Roman"']), R, ri, pick, P, port ? W - 18 : 262, mulberry32((seed ^ 0x5a17) >>> 0)() < .125); /* the shine is picked without drawing a random number */
   o.titleAlign = pick(['l', 'c', 'r']); o.titleY = (o.tickTop ? 18 : 7) + ri(6); o.titleBob = pick([0, 0, 1.5, 2.5]);
   const pw = Math.min(178 + ri(14), W - 14), ph = 118 + ri(12), pxr = ri(8), pyr = ri(8);
   // Spread the artwork down a taller lid without drawing any extra random numbers.
@@ -1283,7 +1310,9 @@ function drawScreen(t, frameN) {
   if (S.binary) { const b = S.binary, sh = Math.floor(t * 2.5); s.globalAlpha = .8; for (let r = 0; r < b.rows; r++) put(T(b.pool[(r * 3 + sh + (r & 1 ? Math.floor(t * 1.3) : 0)) % b.pool.length], '16px VT323', P.hot, false), b.x, b.y + r * 10); s.globalAlpha = 1; }
   /* title */
   const tc = S.title, tx = S.titleAlign === 'l' ? 10 : S.titleAlign === 'r' ? W - tc.width - 8 : (W - tc.width) / 2;
-  s.drawImage(tc, Math.round(tx), Math.round(S.titleY - tc.y0 + Math.sin(t * 1.3) * S.titleBob));
+  const tyy = Math.round(S.titleY - tc.y0 + Math.sin(t * 1.3) * S.titleBob);
+  s.drawImage(tc, Math.round(tx), tyy);
+  if (tc.mask && !calm) titleShine(tc, Math.round(tx), tyy, t);
   /* panel */
   s.fillStyle = S.fill; s.fillRect(pn.x, pn.y, pn.w, pn.h);
   let headInk = P.ink;
