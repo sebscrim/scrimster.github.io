@@ -458,6 +458,8 @@ const music = document.getElementById('music');
 const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1]];
+/* not in the rotation: the song joke's last resort (track number TRACKS.length). Mozart, Eine kleine Nachtmusik, first movement; a public-domain recording from Musopen via Wikimedia Commons */
+const ENCORE = ['music-mozart.mp3?v=1', 1], CHEER = 'yay.mp3?v=1', track = i => TRACKS[i] || ENCORE;
 /* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
    onAt: when the picture comes on, a moment after the button press. */
 let powered = tall.matches, onAt = 0;
@@ -469,7 +471,8 @@ function drawTrack(not) {
     for (let k = bag.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [bag[k], bag[j]] = [bag[j], bag[k]]; }
     if (bag[bag.length - 1] === not) bag.reverse();
   }
-  return bag.pop();
+  const n = bag.pop();
+  return n === not ? drawTrack(not) : n; /* a song the joke cut to out of turn is not played again straight after */
 }
 try { muted = localStorage.getItem('musicMuted') === 'yes'; } catch {}
 function showSound() {
@@ -492,17 +495,17 @@ function syncMusic() {
   showSound();
 }
 async function loadTrack(i) {
-  const response = await fetch(TRACKS[i][0]);
+  const response = await fetch(track(i)[0]);
   if (!response.ok) throw new Error('Music unavailable');
   return context.decodeAudioData(await response.arrayBuffer());
 }
 function playTrack(i, buffer) {
   // A decoded buffer wraps on the audio clock, independent of animation frames.
-  const plays = TRACKS[i][1], t0 = context.currentTime + .05, end = t0 + buffer.duration * plays;
+  const plays = track(i)[1], t0 = context.currentTime + .05, end = t0 + buffer.duration * plays;
   const out = context.createGain(); /* short fade at the very end: some tracks stop dead */
   out.gain.setValueAtTime(1, end - 1.5); out.gain.linearRampToValueAtTime(0, end);
   out.connect(context.destination); /* plain stereo on both sets: Seb preferred it to the TV speaker filter */
-  loop = context.createBufferSource();
+  loop = context.createBufferSource(); loop.out = out;
   loop.buffer = buffer;
   loop.loop = plays > 1;
   loop.connect(out);
@@ -514,6 +517,29 @@ function playTrack(i, buffer) {
     const n = nextI; /* next track missing: this one goes round again */
     (nextUp || loadTrack(n)).then(b => playTrack(n, b), () => playTrack(i, buffer));
   };
+}
+/* cut to another song now: the next one in the rotation, or a given one (the song joke) */
+let skips = 0, warmed = null; /* warmed: [track number, the promise of its decoded sound] */
+function getTrack(n) {
+  if (n === nextI && nextUp) return nextUp;
+  if (!warmed || warmed[0] !== n) { const p = loadTrack(n); p.catch(() => { if (warmed && warmed[1] === p) warmed = null; }); warmed = [n, p]; }
+  return warmed[1];
+}
+function skipTrack(to) {
+  if (!context) { trackI = to ?? drawTrack(trackI); playsLeft = track(trackI)[1]; music.src = track(trackI)[0]; if (!muted && powered) music.play().catch(showSound); return; }
+  const n = to ?? nextI, mine = ++skips, old = loop;
+  getTrack(n).then(b => {
+    if (mine !== skips) return;
+    if (old) { old.onended = null; const g = old.out.gain, now = context.currentTime; /* a quick fade, not a click */
+      g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now + .08);
+      try { old.stop(now + .1); } catch {} setTimeout(() => old.out.disconnect(), 400); }
+    playTrack(n, b); warmNext();
+  }, () => {});
+}
+/* while the song joke's box is open, have the song a "no" would cut to ready */
+function warmNext() {
+  const n = askOpen ? askNext() : null;
+  if (context && n != null) getTrack(n);
 }
 async function prepareMusic() {
   // Direct file previews can't fetch a sibling MP3, so keep native playback there.
@@ -569,7 +595,7 @@ prepareMusic();
    Phone: key beeps, a digital chirp on a new seed, a two-note power-on.
    They go through the music's audio context, so the mute button silences them too. */
 const sfx = (() => {
-  let out, noise, tvBed, booted = false;
+  let out, noise, tvBed, booted = false, cheer = null, cheerUp = null;
   const tv = () => !tall.matches;
   function ready() {
     if (!context || context.state !== 'running') return false;
@@ -629,6 +655,11 @@ const sfx = (() => {
     remote() { if (!ready()) return; const at = context.currentTime; /* a soft rubber key */
       hiss('bandpass', 1900, 1.4, env(.3, .001, .003, .025, at), .03, at); tone('sine', 230, env(.2, .002, 0, .045, at), .05, at, 120); },
     button() { if (!ready()) return; tv() ? clack() : beep(); },
+    warm() { /* fetch the cheer while the song joke's box is open, so YES plays it at once */
+      if (context && !cheerUp) cheerUp = fetch(CHEER).then(r => { if (!r.ok) throw new Error('no cheer'); return r.arrayBuffer(); }).then(a => context.decodeAudioData(a)).then(b => { cheer = b; }).catch(() => { cheerUp = null; }); },
+    yay(pops) { if (!ready()) return; const at = context.currentTime, asked = performance.now(); /* a recorded cheer, then a soft thump and crackle for each firework */
+      this.warm(); cheerUp.then(() => { if (!cheer || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(); src.buffer = cheer; src.connect(out); src.start(); });
+      for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
       if (!ready()) return;
@@ -1200,7 +1231,11 @@ const SECTIONS = MENU.map(m => m[0]);
 /* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
 const PROJECTS = [['SEBSCR.IM', "you're looking at it"], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
-const ABOUT = ["hi, i'm seb.", '', 'i made the song too. u like it?'];
+const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask']]; /* a [text, 'ask'] line opens the song joke's box when clicked */
+/* the song joke: what the box says. "no" moves down the list, cutting to a song not yet turned down each time; the line before the last plays ENCORE, and the last line only has OK */
+const ASKS = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', 'HARD TO PLEASE HUH? GOTTA RESPECT AN HONEST CRITIC. THIS ONE WILL KNOCK YOUR SOCKS OFF', 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
+const ASK_YES = 'YES', ASK_NO = 'NO', ASK_OK = 'OK', ASK_THANKS = 'THANKS'; /* ASK_THANKS flashes across the screen after a YES */
+let askOpen = false, askStage = 0, askHeard = [], partyAt = 0, bursts = [], confetti = [];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear'], ['sebscrim.itch.io', 'https://sebscrim.itch.io/']];
 const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY', "IT'S WHAT'S ON", 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1', 'BANG', 'COOL!', 'CRAZY'];
@@ -1319,7 +1354,7 @@ function build(seed, passing) {
   if (S && !calm) jumpAt = clock + 130;
   if (S) chAt = clock + 130;
   if (S) sfx.channel();
-  S = o; sel = 0; hover = -1; staticUntil = clock + 130;
+  S = o; sel = 0; hover = -1; askOpen = false; staticUntil = clock + 130;
   if (passing) return; /* a seed flipped past at switch-on leaves the address alone */
   surf = null;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
@@ -1327,6 +1362,60 @@ function build(seed, passing) {
 
 /* ---------- draw ---------- */
 let hits = [];
+/* ---------- the song joke ----------
+   Clicking "u like it?" opens a small box with YES and NO (keys Y, N; Esc closes). YES: a cheer, confetti, fireworks and a flashing THANKS. NO: the music
+   cuts to another of the songs (one not turned down yet) and the box shows its next line; the line before the last plays the ENCORE,
+   and a last NO gets the final line, which only has OK. */
+function askNext() { /* the track a NO would cut to now; null when the next line comes without a song */
+  const to = askStage + 1, enc = ASKS.length - 2;
+  if (to >= enc) return to === enc ? TRACKS.length : null;
+  const left = TRACKS.map((_, i) => i).filter(i => i !== trackI && !askHeard.includes(i));
+  return left.includes(nextI) || !left.length ? nextI : left[0];
+}
+function answer(yes) {
+  sfx.button();
+  if (askStage >= ASKS.length - 1) { askOpen = false; askStage = 0; return; }
+  if (yes) { askOpen = false; askStage = 0; startParty(); return; }
+  if (!askStage) askHeard = [];
+  const to = askNext(); askHeard.push(trackI); askStage++;
+  if (to != null) { askHeard.push(to); skipTrack(to); }
+}
+function drawAsk() {
+  const P = S.P, pn = S.panel, w = Math.min(150, pn.w - 12), lines = ASKS[askStage] ? wrap(ASKS[askStage], S.body, w - 14) : [], h = (lines.length ? 9 + lines.length * (S.lh + 1) : 5) + 21;
+  const x = Math.round(pn.x + (pn.w - w) / 2), y = Math.max(pn.y + 16, pn.y + pn.h - h - 9); /* low in the panel, so the line that was clicked stays in view above it */
+  s.fillStyle = '#000'; s.fillRect(x + 3, y + 3, w, h); s.fillStyle = DARK; s.fillRect(x, y, w, h);
+  s.strokeStyle = P.hi; s.lineWidth = 1; s.strokeRect(x + .5, y + .5, w - 1, h - 1);
+  lines.forEach((l, i) => { const c = T(l, S.body, P.ink, true); put(c, x + (w - c.tw) / 2, y + 7 + i * (S.lh + 1)); });
+  hits.unshift({ x, y, w, h, key: 'box', block: true });
+  const names = askStage >= ASKS.length - 1 ? [[ASK_OK, true, 'ok']] : [[ASK_YES, true, 'yes'], [ASK_NO, false, 'no']], bw = 34, gap = 12, bx0 = x + Math.round((w - names.length * bw - (names.length - 1) * gap) / 2), by = y + h - 18;
+  names.forEach(([n, v, id], i) => { const bx = bx0 + i * (bw + gap), on = hover === 'ask-' + id, c = T(n, '8px Silkscreen', on ? DARK : P.hi, !on);
+    s.fillStyle = on ? P.hi : DARK; s.fillRect(bx, by, bw, 12); s.strokeStyle = P.hi; s.strokeRect(bx + .5, by + .5, bw - 1, 11);
+    put(c, bx + (bw - c.tw) / 2, by + 2); hits.unshift({ x: bx, y: by, w: bw, h: 12, key: 'ask-' + id, act: () => answer(v) }); });
+}
+function startParty() {
+  const P = S.P, cols = [P.hi, P.hot, P.ramp[3], '#ffffff', '#ffe14a'];
+  partyAt = clock;
+  bursts = [.1, .55, 1.0, 1.5, 2.0, 2.6, 3.2].map((at, i) => ({ at, x: 28 + Math.random() * (W - 56), y: 24 + Math.random() * H * .42, col: cols[i % cols.length], turn: Math.random() * 6.283 }));
+  confetti = Array.from({ length: 110 }, (_, i) => ({ x: Math.random() * W, sp: 40 + Math.random() * 55, ph: Math.random() * 6.283, late: Math.random() * 2, col: cols[i % cols.length] }));
+  sfx.yay(bursts.map(b => b.at + .35));
+}
+function drawParty(frameN) {
+  const e = (clock - partyAt) / 1000; if (e > 5.6 || e < 0) { partyAt = 0; return; }
+  const spark = (b, i, v) => { const a = b.turn + i * 6.283 / 40, r = (i % 3 === 0 ? 30 : i % 3 === 1 ? 46 : 60) * (1 - Math.exp(-v * 3)); return [b.x + Math.cos(a) * r, b.y + Math.sin(a) * r + 16 * v * v]; };
+  for (const b of bursts) { const u = e - b.at; if (u < 0) continue;
+    if (u < .35) { const k = 1 - u / .35; s.fillStyle = '#ffffff'; s.fillRect(Math.round(b.x), Math.round(b.y + (H - b.y) * k * k), 1, 4); continue; } /* the rocket going up */
+    const v = u - .35; if (v > 1.4) continue;
+    for (let i = 0; i < 40; i++) { if (v > .8 && ((i + frameN) & 1)) continue; /* flickers out */
+      const [x, y] = spark(b, i, v), [x1, y1] = spark(b, i, Math.max(0, v - .07)), sz = v < .6 ? 2 : 1;
+      s.fillStyle = b.col; s.fillRect(Math.round(x1), Math.round(y1), 1, 1); /* a short tail */
+      s.fillStyle = v < .12 ? '#ffffff' : b.col; s.fillRect(Math.round(x), Math.round(y), sz, sz); } }
+  for (const c of confetti) { const u = e - c.late; if (u < 0) continue; const y = -4 + u * c.sp; if (y > H) continue;
+    const flat = Math.sin(u * 9 + c.ph) > 0; s.fillStyle = c.col; s.fillRect(Math.round(c.x + Math.sin(u * 3 + c.ph) * 6), Math.round(y), flat ? 4 : 2, flat ? 2 : 3); }
+  const beat = Math.floor(e * 5); /* flashes 2.5 times a second (under the 3 a second that is safe to look at); steady under reduced motion */
+  if (ASK_THANKS && e < 3.6 && (calm || beat % 2 === 0)) { const col = calm || beat % 4 ? S.P.hi : '#ffffff'; let c = T(ASK_THANKS, '30px Bungee', col, true);
+    for (let px = 26; c.tw > W - 12 && px >= 10; px -= 4) c = T(ASK_THANKS, px + 'px Bungee', col, true); /* a longer word steps down to fit */
+    put(c, Math.round((W - c.tw) / 2), Math.round(H * .34)); }
+}
 function drawScreen(t, frameN) {
   const P = S.P, pn = S.panel;
   if (frameN % 2 === 0) S.field(t);
@@ -1352,7 +1441,9 @@ function drawScreen(t, frameN) {
     put(T(n + (url ? ' >' : ''), S.body, on ? '#ffffff' : P.hi, true), cx, cy); cy += S.lh - 1;
     if (d) for (const l of wrap(d.toUpperCase(), S.body, tw - 6)) { put(T(l, S.body, P.ink, true), cx + 6, cy); cy += S.lh; }
     if (url) hits.push({ x: cx - 4, y: y0 - 2, w: tw + 8, h: cy - y0 + 1, url }); }
-  else if (kind === 'about') for (const p of ABOUT) { if (p) for (const l of wrap(p.toUpperCase(), S.body, tw)) { put(T(l, S.body, P.ink, true), cx, cy); cy += S.lh + 2; } else cy += S.lh + 2; }
+  else if (kind === 'about') for (const p of ABOUT) { const [txt, act] = Array.isArray(p) ? p : [p], y0 = cy;
+    if (txt) for (const l of wrap(txt.toUpperCase(), S.body, tw)) { put(T(l, S.body, act ? (hover === 'ask' ? '#ffffff' : P.hi) : P.ink, true), cx, cy); cy += S.lh + 2; } else cy += S.lh + 2;
+    if (act) hits.push({ x: cx - 3, y: y0 - 3, w: tw + 6, h: cy - y0 + 2, key: 'ask', act: () => { sfx.button(); askOpen = true; warmNext(); sfx.warm(); } }); }
   else for (const [label, url] of LINKS) {
     const y0 = cy, lines = wrap(label.toUpperCase(), S.body, tw - 10), on = hover === url;
     put(T('>', S.body, P.hot, true), cx + (on ? Math.round(Math.sin(t * 8)) : 0), cy);
@@ -1400,6 +1491,9 @@ function drawScreen(t, frameN) {
   else if (S.hud === 'clock') put(T(new Date().toTimeString().slice(0, 8), '16px VT323', P.ink, true), hx, hy);
   else if (S.hud === 'diag') { const st = sysState(); put(T((S.port ? 'LCD' : 'TUBE') + ':' + st.tube + ' SND:' + st.snd, '8px Silkscreen', '#44ff44', true), hx, hy + 2); }
   else if (S.hud === 'rec') { if ((t % 1) < .6) { s.fillStyle = '#ff2020'; s.fillRect(hx, hy + 3, 6, 6); } put(T('REC', '16px VT323', '#ffffff', true), hx + 10, hy - 1); }
+  if (askOpen && kind !== 'about') askOpen = false;
+  if (askOpen) drawAsk();
+  if (partyAt) drawParty(frameN);
   /* screen-space effects */
   if (S.fx === 'tear' && ((t * 1.7) % 4) < .12) { const y = 20 + Math.floor(Math.random() * (H - 60)), hh = 4 + Math.floor(Math.random() * 14), dx = Math.floor(Math.random() * 16) - 8; s.drawImage(scr, 0, y, W, hh, dx, y, W, hh); }
   if (S.fx === 'vhs') { const yb = S.tickTop ? H - 7 : S.tickY - 7; for (let r = 0; r < 6; r++) s.drawImage(scr, 0, yb + r, W, 1, Math.floor(Math.random() * 14) - 7, yb + r, W, 1); s.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 14; k++) s.fillRect(Math.random() * W, yb + Math.random() * 6, 2 + Math.random() * 10, 1); }
@@ -1746,8 +1840,8 @@ function toScreen(e) {
   return [u * W, (1 - vv) * H];
 }
 const hitAt = e => { const [x, y] = toScreen(e); return hits.find(h => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h); };
-view.addEventListener('mousemove', e => { const h = hitAt(e); hover = h ? (h.url || h.i) : -1; view.style.cursor = h ? 'pointer' : 'crosshair'; });
-view.addEventListener('click', e => { const h = hitAt(e); if (!h) return; if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else sel = h.i; });
+view.addEventListener('mousemove', e => { const h = hitAt(e); hover = h ? (h.key || h.url || h.i) : -1; view.style.cursor = h && !h.block ? 'pointer' : 'crosshair'; });
+view.addEventListener('click', e => { const h = hitAt(e); if (!h || h.block) return; if (h.act) h.act(); else if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else sel = h.i; });
 /* swipe across the glass: next or previous seed */
 let sw = null;
 view.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
@@ -1766,6 +1860,7 @@ const ACT = {
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { if (!S) return; sfx.button(); ACT[b.dataset.act](); });
 addEventListener('keydown', e => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (askOpen) { const k = e.key.toLowerCase(); if (k === 'y' || k === 'n' || k === 'escape' || k === 'enter') { if (k === 'escape') askOpen = false; else answer(k !== 'n'); e.preventDefault(); return; } }
   const act = { s: 'seed', S: 'seed', r: 'seed', R: 'seed', t: 'fx', T: 'fx', ArrowRight: 'next', ArrowLeft: 'prev', ArrowDown: 'down', ArrowUp: 'up' }[e.key];
   if (!act) return;
   if (act === 'fx') sfx.button();
