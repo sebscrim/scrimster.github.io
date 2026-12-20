@@ -49,10 +49,19 @@
       inset 0 .68em .95em -.38em #130f0d52, inset 0 -.5em .72em #050405a6, 0 .27em .38em #050404;
   }
   .cabinet { z-index: 1; }
+  /* The set's front is lit only by the dim room, so once the screen is on it reads darker beside it, like the remote does but less
+     (Seb, 2026-12-20). --dim is how much of that room light is left: 1 while the set is off. The screen, its reflection on the
+     bezel and the TUBE light are not dimmed. */
+  .tv { --dim: .62; }
+  html.off .tv { --dim: 1; }
+  .plinth, .grille, .stereo { filter: brightness(var(--dim)); transition: filter .6s ease-out .1s; }
+  /* the buttons are dimmed only half as much: they must stay readable, and they sit right under the screen's light */
+  .controls button i { filter: brightness(calc(.5 + var(--dim) / 2)); transition: filter .6s ease-out .1s; }
   .cabinet::before, .grille::before {
     content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
     background: linear-gradient(174deg, transparent 60%, #0809103b 97%), linear-gradient(90deg, #07060640, #fff1 1.15%, transparent 4% 94%, #ffece60c 98%, #0004);
   }
+  .cabinet::before { box-shadow: inset 0 0 0 61em rgb(0 0 0 / calc(1 - var(--dim))); transition: box-shadow .6s ease-out .1s; } /* the dimming film over the cabinet's face; the bezel and screen sit above it */
   /* Stamped stereo mark and the raised die-cut badge below the glass. */
   .stereo {
     position: absolute; left: 5.6em; top: 1.75em; display: flex; align-items: center; gap: .65em;
@@ -65,7 +74,8 @@
   .stereo span { font: italic bold 1.35em/1 Arial, sans-serif; letter-spacing: .02em; }
   .logo { display: block; width: 15.5em; height: 3em; color: #09090b;
     filter: drop-shadow(0 -.065em .03em #fff8) drop-shadow(0 .17em .05em #08090b) drop-shadow(0 .21em .18em #000a); }
-  .cabinet .logo { position: absolute; left: 50%; bottom: .88em; transform: translateX(-50%); }
+  .cabinet .logo { position: absolute; left: 50%; bottom: .88em; transform: translateX(-50%); transition: filter .6s ease-out .1s;
+    filter: drop-shadow(0 -.065em .03em #fff8) drop-shadow(0 .17em .05em #08090b) drop-shadow(0 .21em .18em #000a) brightness(var(--dim)); }
   .bezel {
     position: absolute; top: 3.9em; left: 4.2em; width: 111.6em; height: 84.4em; box-sizing: border-box;
     background: #090a0c; border-radius: 5.3em; padding: 1.4em; overflow: hidden;
@@ -114,7 +124,9 @@
     border-radius: 1em 1em 40% 40% / 1em 1em .52em .52em;
     background: var(--grain), linear-gradient(97deg, #282624, #1d1b1a 46%, #2c2928);
     background-blend-mode: soft-light, normal;
-    box-shadow: 0 0 0 .22em #030303, 0 .28em .1em #6f6964, inset 0 .1em .16em #ffffff37, inset 0 -.48em .58em #0007;
+    box-shadow: 0 0 0 .22em #030303, 0 .28em .1em #6f6964, inset 0 .1em .16em #ffffff37, inset 0 -.48em .58em #0007,
+      inset 0 0 0 4em rgb(0 0 0 / calc((1 - var(--dim)) / 2)); /* the plate's share of the dimming (see --dim); the TUBE light is left alone */
+    transition: box-shadow .6s ease-out .1s;
   }
   .controls button { height: 100%; position: relative; min-width: 5.35em; display: grid; place-items: center; }
   .controls span { font: 600 clamp(5px, 1.13em, 2em)/1 Arial,sans-serif; letter-spacing: .08em; color: #cac4bd; text-shadow: 0 1px 1px #0009; }
