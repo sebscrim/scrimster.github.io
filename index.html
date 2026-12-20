@@ -383,7 +383,7 @@ const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const music = document.getElementById('music');
 const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
-const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-fts.mp3?v=2', 2], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1], ['music-ex.mp3?v=2', 1]];
+const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-fts.mp3?v=2', 2], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1], ['music-ex.mp3?v=3', 1]];
 let muted = false, context = null, loop = null, trackI = 0, nextI = 0, nextUp = null, loadAt = 0, bag = [];
 /* every song once per round, in a new order each round, never the same one twice running */
 function drawTrack(not) {
@@ -695,7 +695,7 @@ function makeField(R, ri, pick) {
    stamped into a brightness picture with a small soft dot, and that picture fades a little every update so bolts leave a glow. */
 function electricField(R) {
   const N = W * H, g = gain, pal = Uint32Array.from(pal32), ri = n => Math.floor(R() * n), TAU = Math.PI * 2;
-  const TH = new Float64Array(N), BASE = new Float32Array(N), V = new Float32Array(N);
+  const TH = new Float64Array(N), BASE = new Float32Array(N), V = new Float32Array(N), SKY = new Float32Array(N); /* SKY: how much of a lightning flash each dot takes (1 in the storm's clouds, 0 everywhere else) */
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) TH[i] = dmode === 0 ? BAYER[(y & 3) << 2 | (x & 3)] : dmode === 1 ? ((x & 1) ? .3 : .7) : (((x + y) & 1) ? .3 : .7);
   const style = ['globe', 'storm', 'coil'][ri(3)]; fieldKind = 'electric:' + style;
   const brush = r => { const n = 2 * r + 1, B = new Float32Array(n * n); for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); B[(dy + r) * n + dx + r] = d < .8 ? 1 : Math.max(0, .62 * Math.pow(1 - d / (r + .7), 1.5)); } return B; };
@@ -720,9 +720,9 @@ function electricField(R) {
         stamp(p, B3, 3, 1); if (tw) stamp(tw, B2, 2, .8); }); }
   } else if (style === 'storm') {
     const p1 = R() * TAU, p2 = R() * TAU, edge = H * (.1 + R() * .08), n = 2 + ri(2);
-    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const e = edge + Math.sin(x * .05 + p1) * 8 + Math.sin(x * .13 + p2) * 5; BASE[i] = y < e ? .36 + .12 * Math.sin(x * .21 + y * .33 + p1) : y > H - 10 ? .03 : .05 + .16 * Math.max(0, 1 - (y - e) / (H * .55)); }
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) { const e = edge + Math.sin(x * .05 + p1) * 8 + Math.sin(x * .13 + p2) * 5; SKY[i] = y < e ? 1 : 0; BASE[i] = y < e ? .36 + .12 * Math.sin(x * .21 + y * .33 + p1) : y > H - 10 ? .03 : .05 + .16 * Math.max(0, 1 - (y - e) / (H * .55)); }
     for (let i = 0; i < n; i++) { let next = 1 + i * 2.3 + R() * 1.5, until = 0, p = null, tw = [];
-      bolts.push(t => { if (t >= next) { const x0 = Math.random() * W, x1 = x0 + (Math.random() - .5) * 100; p = jag(x0, edge, x1, H - 6, .17); tw = [twig(p, 24 + Math.random() * 40, .3), twig(p, 16 + Math.random() * 30, .3)]; until = t + .45 + Math.random() * .2; next = until + 3 + Math.random() * 4; flash = 1; }
+      bolts.push(t => { if (t >= next) { const x0 = Math.random() * W, x1 = x0 + (Math.random() - .5) * 100; p = jag(x0, edge, x1, H - 6, .17); tw = [twig(p, 24 + Math.random() * 40, .3), twig(p, 16 + Math.random() * 30, .3)]; until = t + .3 + Math.random() * .2; next = until + .9 + Math.random() * 2.2; flash = 1; }
         if (p && t < until) { const left = (until - t) / .3, pw = left < 1 ? left : 1; /* a strike fades out; it never flickers */ stamp(p, B3, 3, pw); for (const q of tw) stamp(q, B2, 2, pw * .8); } }); }
   } else {
     const ax = W * .14, bx = W * .86, ay = H * (.42 + R() * .2), by = H * (.42 + R() * .2), n = 2 + ri(3);
@@ -732,9 +732,10 @@ function electricField(R) {
       bolts.push(t => { if (t >= next || !p) { const mx = (ax + bx) / 2 + Math.sin(t * w2 + ph) * W * .1, my = (ay + by) / 2 - bow * (.55 + .45 * Math.sin(t * w + ph)); p = jag(ax, ay, mx, my, .16).concat(jag(mx, my, bx, by, .16)); next = t + .04 + Math.random() * .08; }
         stamp(p, B3, 3, 1); }); }
   }
-  /* A strike must not flash the whole screen (Seb: "almost epileptic"): the resting picture only lifts by a fifth, and eases back over about a second. */
-  return t => { const dst = bg32, lift = 1 + flash * .2, add = 0; flash *= .9;
-    for (let i = 0; i < N; i++) { const v = V[i] * .6, b = BASE[i] * lift + add; V[i] = v > b ? v : b; }
+  /* A strike lights up the clouds, brightly, and only the clouds. It used to lift the whole picture, and the lower part of the screen
+     jumping with every strike was "almost epileptic" (Seb); with no flash at all the storm was too tame. */
+  return t => { const dst = bg32, lift = flash * 2.2, add = flash * .08; flash *= .7;
+    for (let i = 0; i < N; i++) { const k = SKY[i], v = V[i] * .6, b = BASE[i] * (1 + lift * k) + add * k; V[i] = v > b ? v : b; }
     for (const bolt of bolts) bolt(t);
     /* backgrounds are dimmed by the seed's gain so text stays readable; the cube term lets only the bolt cores climb back to full brightness */
     for (let i = 0; i < N; i++) { let v = V[i]; if (v > 1) v = 1; let f = (v * g + (1 - g) * v * v * v) * 3; if (f > 2.997) f = 2.997; const k = f | 0; dst[i] = pal[k + (f - k > TH[i] ? 1 : 0)]; } };
