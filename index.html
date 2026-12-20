@@ -753,7 +753,7 @@ const SECTIONS = MENU.map(m => m[0]);
 const PROJECTS = [['THIS', '']];
 const ABOUT = ["hi, i'm seb.", '', 'i made the song too. like it?'];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear']];
-const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'STAY TUNED', 'LIMITLESS POTENTIAL', 'ALSO CHECK OUT MR. NEW YEAR'];
+const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY FOR MORE', 'LIMITLESS POTENTIAL', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', '100%', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1'];
 /* draw n different items with exactly n random numbers, so a seed keeps its look when lists change length */
 function pickN(a, n, R) { const pool = a.slice(), out = []; for (let i = 0; i < n && pool.length; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out; }
@@ -822,7 +822,7 @@ function build(seed) {
   o.tickInv = ch(.4);
   const msgs = pickN(TICKS, 4, R); msgs.splice(1, 0, 'NOW SHOWING SEED ' + seed);
   o.tickStr = msgs.join(pick(['  ***  ', '  +++  ', '  ///  ', '  <>  '])) + pick(['  ***  ', '  +++  ']);
-  o.hud = pick(['hp', 'visitor', 'clock', 'rec', 'none']); o.visitor = String(ri(999999)).padStart(6, '0');
+  o.hud = pick(['hp', 'visitor', 'clock', 'rec', 'none', 'diag']); o.visitor = String(ri(999999)).padStart(6, '0');
   o.creatures = []; const nc = 1 + ri(3);
   for (let i = 0; i < nc; i++) { const c = makeCreature(R, ri, pick, P); c.mode = pick(['walkTicker', 'walkPanel', 'float', 'sit']); c.fx = 30 + R() * 260; c.fy = 60 + R() * 120; o.creatures.push(c); }
   const freeX = o.mirror ? o.panel.x + pw + 12 : 14;
@@ -913,12 +913,34 @@ function drawScreen(t, frameN) {
   if (S.hud === 'hp') { s.fillStyle = DARK; s.fillRect(hx, hy, 78, 13); s.strokeStyle = P.hi; s.strokeRect(hx + .5, hy + .5, 77, 12); put(T('HP: 100/100', '8px Silkscreen', P.hi, false), hx + 5, hy + 2); }
   else if (S.hud === 'visitor') { put(T('VISITOR', '8px Silkscreen', P.ink, true), hx, hy + 2); s.fillStyle = '#000'; s.fillRect(hx + 40, hy, 44, 13); put(T(S.visitor, '16px VT323', '#44ff44', false), hx + 43, hy - 1); }
   else if (S.hud === 'clock') put(T(new Date().toTimeString().slice(0, 8), '16px VT323', P.ink, true), hx, hy);
+  else if (S.hud === 'diag') { const st = sysState(); put(T((S.port ? 'LCD' : 'TUBE') + ':' + st.tube + ' SND:' + st.snd, '8px Silkscreen', '#44ff44', true), hx, hy + 2); }
   else if (S.hud === 'rec') { if ((t % 1) < .6) { s.fillStyle = '#ff2020'; s.fillRect(hx, hy + 3, 6, 6); } put(T('REC', '16px VT323', '#ffffff', true), hx + 10, hy - 1); }
   /* screen-space effects */
   if (S.fx === 'tear' && ((t * 1.7) % 4) < .12) { const y = 20 + Math.floor(Math.random() * (H - 60)), hh = 4 + Math.floor(Math.random() * 14), dx = Math.floor(Math.random() * 16) - 8; s.drawImage(scr, 0, y, W, hh, dx, y, W, hh); }
   if (S.fx === 'vhs') { const yb = S.tickTop ? H - 7 : S.tickY - 7; for (let r = 0; r < 6; r++) s.drawImage(scr, 0, yb + r, W, 1, Math.floor(Math.random() * 14) - 7, yb + r, W, 1); s.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 14; k++) s.fillRect(Math.random() * W, yb + Math.random() * 6, 2 + Math.random() * 10, 1); }
 }
 function drawStatic() { for (let i = 0; i < bg32.length; i++) { const v = Math.random() * 255 | 0; bg32[i] = (255 << 24 | v << 16 | v << 8 | v) >>> 0; } s.putImageData(bgImg, 0, 0); const y = Math.random() * H; s.fillStyle = 'rgba(255,255,255,.35)'; s.fillRect(0, y, W, 10); }
+/* live status of the set, shown as NAME:OK lines (Seb's idea, from the test readouts) */
+function sysState() {
+  const snd = typeof context === 'undefined' ? 'OK' : muted ? 'MUTE' : context ? (context.state === 'running' ? 'OK' : 'WAIT') : (music.paused ? 'WAIT' : 'OK');
+  return { tube: crtOn ? 'OK' : 'OFF', snd, gl: gl ? 'OK' : 'NO' };
+}
+/* switch-on self test: lines tick in while the picture opens up */
+function drawPost(bt) {
+  s.fillStyle = DARK; s.fillRect(0, 0, W, H);
+  const st = sysState(), lines = [
+    [S.port ? 'REALITV PHONE OS' : 'REALITV SELF TEST', ''],
+    ['BOOT', 'OK'], [S.port ? 'LCD' : 'TUBE', st.gl], ['SND', st.snd], ['FONTS', document.fonts.status === 'loaded' ? 'OK' : 'WAIT'],
+    ['SEED ' + S.seed, 'OK'], ['ALL SYSTEMS GO', ''],
+  ];
+  const x = S.port ? 14 : 24; let y = S.port ? 40 : 34;
+  lines.forEach(([name, val], i) => {
+    if (bt < 120 + i * 150) return;
+    const str = val ? name + ':' + val : name, bad = val && val !== 'OK';
+    put(T(str, '16px VT323', i === 0 || i === lines.length - 1 ? '#ffffff' : bad ? '#ffcc33' : '#44ff44', true), x, y); y += 16;
+  });
+  if ((bt / 400 | 0) % 2) { s.fillStyle = '#44ff44'; s.fillRect(x, y + 2, 7, 12); }
+}
 function drawOSD() { const c = T('SEED ' + S.seed, '16px VT323', '#44ff44', true); put(c, S.mirror ? 12 : W - c.tw - 12, S.hudY); }
 
 /* ---------- the tube: three passes ----------
@@ -1137,8 +1159,9 @@ function frame(now) {
   requestAnimationFrame(frame); if (!S) return;
   if (bootAt < 0) bootAt = now;
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
-  if (now < staticUntil) drawStatic(); else drawScreen(t, frameN);
-  drawOSD();
+  const bt = now - bootAt;
+  if (!calm && bt < 1500) drawPost(bt); else if (now < staticUntil) drawStatic(); else drawScreen(t, frameN);
+  if (calm || bt >= 1500) drawOSD();
   ambient();
   if (gl) render(now, t, dt);
 }
