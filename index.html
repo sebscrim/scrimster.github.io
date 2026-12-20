@@ -935,7 +935,6 @@ function sysState() {
 function drawPost(bt) {
   s.fillStyle = DARK; s.fillRect(0, 0, W, H);
   const st = sysState(), lines = [
-    [S.port ? 'REALITV PHONE OS' : 'REALITV SELF TEST', ''],
     ['BOOT', 'OK'], [S.port ? 'LCD' : 'TUBE', st.gl], ['SND', st.snd], ['FONTS', document.fonts.status === 'loaded' ? 'OK' : 'WAIT'],
     ['SEED ' + S.seed, 'OK'], ['ALL SYSTEMS GO', ''],
   ];
@@ -943,7 +942,7 @@ function drawPost(bt) {
   lines.forEach(([name, val], i) => {
     if (bt < 120 + i * 150) return;
     const str = val ? name + ':' + val : name, bad = val && val !== 'OK';
-    put(T(str, '16px VT323', i === 0 || i === lines.length - 1 ? '#ffffff' : bad ? '#ffcc33' : '#44ff44', true), x, y); y += 16;
+    put(T(str, '16px VT323', i === lines.length - 1 ? '#ffffff' : bad ? '#ffcc33' : '#44ff44', true), x, y); y += 16;
   });
   if ((bt / 400 | 0) % 2) { s.fillStyle = '#44ff44'; s.fillRect(x, y + 2, 7, 12); }
 }
