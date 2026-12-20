@@ -666,7 +666,7 @@ const sfx = (() => {
     warmBoom() { clip(BOOM); },
     boom() { if (ready()) playClip(BOOM, .5); },
     yay(pops) { if (!ready()) return; const at = context.currentTime; /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
-      playClip(CHEER, .7); /* Seb: full level was "a tiny bit too loud" */
+      playClip(CHEER, .45); /* Seb: full level was "a tiny bit too loud", and .7 "still a bit too loud" */
       for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
