@@ -726,32 +726,18 @@ function makeCreature(R, ri, pick, P) {
   g[er][ex] = 2;
   const g2 = g.map(r => r.slice()); for (let y = h - 2; y < h; y++) for (let x = 0; x < hw; x++) g2[y][x] = R() < dens ? 1 : 0;
   const cols = shuffle([P.hi, P.hot, P.ramp[3], P.ink], R);
-  const body = hex(cols[0]), body2 = hex(cols[1]);
-  const render = (G, blink) => {
-    const c = mk(w + 2, h + 2), x = c.getContext('2d'), id = x.createImageData(w + 2, h + 2), d = id.data;
-    const at = (xx, yy) => (xx < 0 || yy < 0 || xx >= w || yy >= h) ? 0 : G[yy][xx < hw ? xx : w - 1 - xx];
-    for (let yy = -1; yy <= h; yy++) for (let xx = -1; xx <= w; xx++) {
-      const v = at(xx, yy), o = ((yy + 1) * (w + 2) + xx + 1) * 4;
-      if (v) { const col = v === 2 ? (blink ? body : [255, 255, 255]) : v === 3 ? body2 : body; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
-      else if (at(xx - 1, yy) || at(xx + 1, yy) || at(xx, yy - 1) || at(xx, yy + 1)) { d[o] = 7; d[o + 1] = 7; d[o + 2] = 13; d[o + 3] = 255; }
-    }
-    x.putImageData(id, 0, 0); return c;
-  };
-  return { f: [render(g, false), render(g2, false)], blink: render(g, true), w: w + 2, h: h + 2, sc: pick([1, 2, 2, 3]), ph: R() * 10, sp: 8 + R() * 22 };
+  return { g, g2, hw, cols, sc: pick([1, 2, 2, 3]), ph: R() * 10, sp: 8 + R() * 22 }; /* drawn later by dressCritter */
 }
 
-/* hand-drawn creatures. X body, A accent, W white, K dark, P pink, . empty. f = two walk frames, b = blink frame */
-const CRITTERS = {
-  invader: { col: null, f: [[
-    '..X.....X..', '...X...X...', '..XXXXXXX..', '.XXKXXXKXX.', 'XXXXXXXXXXX', 'X.XXXXXXX.X', 'X.X.....X.X', '...XX.XX...'], [
-    '..X.....X..', 'X..X...X..X', 'X.XXXXXXX.X', 'XXXKXXXKXXX', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..X.....X..', '.X.......X.']] },
-};
+const INVADER = [['..X.....X..', '...X...X...', '..XXXXXXX..', '.XXKXXXKXX.', 'XXXXXXXXXXX', 'X.XXXXXXX.X', 'X.X.....X.X', '...XX.XX...'],
+  ['..X.....X..', 'X..X...X..X', 'X.XXXXXXX.X', 'XXXKXXXKXXX', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..X.....X..', '.X.......X.']];
+
 /* ---- rendered creatures: tiny lit 3D-style figures (balls, boxes, flat details), dithered down to a few tones like a pre-rendered sprite ----
    parts, painted in order:  ['b',x,y,rx,ry,col,gloss]  lit ball      ['x',x,y,w,h,col]  lit box       ['e',x,y,rx,ry,col,rot]  flat ellipse
                              ['r',x,y,w,h,col]  flat rect             ['t',x1,y1,x2,y2,x3,y3,col,tone]  flat triangle   ['a',cx,cy,r,a0,a1,col]  thin arc
-                             ['cut',y,shift]  scalloped bottom edge */
+                             ['cut',y,shift]  scalloped bottom edge   ['g',x,y,cell,rows,colors]  a grid of cells puffed up into one lit shape */
 function renderParts(parts, P) {
-  const N = 30, px = new Uint32Array(N * N), INK = u32('#07070d'), rim = u32(mixc(P.hi, '#ffffff', .25)), ramps = {};
+  const N = 40, px = new Uint32Array(N * N), INK = u32('#07070d'), rim = u32(mixc(P.hi, '#ffffff', .25)), ramps = {};
   const ramp = c => ramps[c] || (ramps[c] = [mixc(mixc(c, '#000000', .72), P.ramp[0], .3), mixc(mixc(c, '#000000', .42), P.ramp[1], .22), c, mixc(c, '#ffffff', .42), mixc(c, '#ffffff', .78)].map(u32));
   const tone = (c, f, x, y) => { f = Math.max(0, Math.min(3.999, f)); const k = f | 0; return ramp(c)[k + ((f - k) > BAYER[(y & 3) << 2 | (x & 3)] ? 1 : 0)]; };
   const set = (x, y, v) => { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < N && y < N) px[y * N + x] = v; };
@@ -773,6 +759,15 @@ function renderParts(parts, P) {
     } else if (k === 't') { const [, x1, y1, x2, y2, x3, y3, col, tn = 2] = p, v = ramp(col)[tn], e = (ax, ay, bx, by, x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = e(x1, y1, x2, y2, x + .5, y + .5), b = e(x2, y2, x3, y3, x + .5, y + .5), c = e(x3, y3, x1, y1, x + .5, y + .5); if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) set(x, y, v); }
     } else if (k === 'a') { const [, cx, cy, r, a0, a1, col] = p, v = u32(col); for (let a = a0; a <= a1; a += .5 / r) set(cx + Math.cos(a) * r - .5, cy + Math.sin(a) * r - .5, v);
+    } else if (k === 'g') { const [, x0, y0, sz, rows, colors] = p, gh = rows.length, gw = rows[0].length, w = gw * sz + 2, h = gh * sz + 2, D = Math.min(4.5, sz * 1.5);
+      const cell = (x, y) => { const cx = Math.floor((x - 1) / sz), cy = Math.floor((y - 1) / sz); return x < 1 || y < 1 || cx >= gw || cy >= gh ? '.' : rows[cy][cx]; };
+      const d = new Float32Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) d[y * w + x] = cell(x, y) !== '.' ? 99 : 0; /* distance to the edge = how far the shape bulges */
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (d[i]) d[i] = Math.min(d[i], d[i - 1] + 1, d[i - w] + 1, d[i - w - 1] + 1.4, d[i - w + 1] + 1.4); }
+      for (let y = h - 2; y > 0; y--) for (let x = w - 2; x > 0; x--) { const i = y * w + x; if (d[i]) d[i] = Math.min(d[i], d[i + 1] + 1, d[i + w] + 1, d[i + w + 1] + 1.4, d[i + w - 1] + 1.4); }
+      const ht = i => { if (!d[i]) return 0; const t = Math.min(1, (d[i] - .5) / D); return D * Math.sqrt(1 - (1 - t) * (1 - t)); };
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (!d[i]) continue;
+        const gx = (ht(i + 1) - ht(i - 1)) / 2, gy = (ht(i + w) - ht(i - w)) / 2, diff = (.48 * gx + .62 * gy + .62) / Math.hypot(gx, gy, 1), X = x0 + x - 1, Y = y0 + y - 1;
+        set(X, Y, diff > .985 ? 0xffffffff : diff < .05 && d[i] < 1.2 && (!d[i + 1] || !d[i + w]) ? rim : tone(colors[cell(x, y)], .5 + 3.5 * Math.max(0, diff), X, Y)); }
     } else if (k === 'cut') { const [, y0, sh] = p; for (let y = y0; y < N; y++) for (let x = 0; x < N; x++) if (y > y0 + 1 || ((x + sh) >> 1 & 1)) px[y * N + x] = 0; }
   }
   let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let i = 0; i < N * N; i++) if (px[i]) { const x = i % N, y = (i / N) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -811,45 +806,26 @@ const RENDERED = {
   chick: (k, b) => [['r', 14, 6, 1, 3, '#ffe14a'], ['r', 12, 7, 1, 2, '#ffe14a'], ['b', 14, 16, 8.5, 8, '#ffe14a'], ['b', 6 - k, 17 - k * 2, 2.5, 3.5, '#f0b81a', 0], ['b', 22 + k, 17 - k * 2, 2.5, 3.5, '#f0b81a', 0],
     ...eye(11, 14, b, 1.3, 1.6), ...eye(17, 14, b, 1.3, 1.6), ['t', 12.3, 15.5, 15.7, 15.5, 14, 18.6, '#ff8a1a', 2], ['r', 11, 24, 2, 1, '#ff8a1a'], ['r', 15, 24, 2, 1, '#ff8a1a']],
 };
-function renderCritter(kind, k, b, P) { const p = renderParts(RENDERED[kind](k, b, P), P), c = mk(p.w, p.h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return c; }
+/* the old randomly generated creature and the invader are grids: puff them up and give them eyes */
+function classicParts(c, k, b) {
+  const G = k ? c.g2 : c.g, w = c.hw * 2, rows = G.map(r => Array.from({ length: w }, (_, x) => { const v = r[x < c.hw ? x : w - 1 - x]; return v === 0 ? '.' : v === 3 ? 'B' : 'A'; }));
+  const parts = [['g', 1, 1, 3, rows, { A: c.cols[0], B: c.cols[1] }]];
+  if (!b) G.forEach((r, y) => r.forEach((v, x) => { if (v === 2) for (const xx of [x, w - 1 - x]) parts.push(['b', 2.5 + xx * 3, 2.5 + y * 3, 2.1, 2.1, '#ffffff', 0], ['r', 2 + xx * 3, 2 + y * 3, 1, 1, K]); }));
+  return parts;
+}
+function invaderParts(c, k, b, P) {
+  const rows = INVADER[k], parts = [['g', 1, 1, 3, rows.map(r => r.replace(/K/g, 'X')), { X: [P.hi, P.hot, P.ramp[3]][Math.floor(c.sp) % 3] }]];
+  rows.forEach((r, y) => [...r].forEach((v, x) => { if (v === 'K') { parts.push(['r', 1 + x * 3, 1 + y * 3, 3, b ? 1 : 3, K]); if (!b) parts.push(['r', 2 + x * 3, 2 + y * 3, 1, 1, '#ffffff']); } }));
+  return parts;
+}
+function critterParts(c, k, b, P) { return c.kind === 'classic' ? classicParts(c, k, b) : c.kind === 'invader' ? invaderParts(c, k, b, P) : RENDERED[c.kind](k, b, P); }
+function renderCritter(c, k, b, P) { const p = renderParts(critterParts(c, k, b, P), P), cv = mk(p.w, p.h); cv.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return cv; }
 const CRITTER_KINDS = [...Object.keys(RENDERED), 'invader', 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
-/* creatures get the title's treatment: dithered light-to-dark fill, a rim light, a dark outline, a colored outer ring and a 3D drop */
-function critterPixels(rows, colors, ring, drop) {
-  const h = rows.length, w = rows[0].length, W2 = w + 5, H2 = h + 5, out = new Uint32Array(W2 * H2), O = 2;
-  const at = (xx, yy) => (xx < 0 || yy < 0 || xx >= w || yy >= h) ? '.' : rows[yy][xx];
-  const ramp = {}; for (const k in colors) { const c = colors[k]; ramp[k] = [mixc(c, '#ffffff', .5), mixc(c, '#ffffff', .18), c, mixc(c, '#000000', .3)].map(u32); }
-  const dist = new Int8Array(W2 * H2).fill(9);
-  for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (at(xx, yy) !== '.') dist[(yy + O) * W2 + xx + O] = 0;
-  for (let r = 1; r <= 2; r++) for (let yy = 1; yy < H2 - 1; yy++) for (let xx = 1; xx < W2 - 1; xx++) { const i = yy * W2 + xx; if (dist[i] !== 9) continue; const q = r - 1; if (dist[i - 1] === q || dist[i + 1] === q || dist[i - W2] === q || dist[i + W2] === q) dist[i] = r; }
-  for (let i = W2 * H2 - 1; i >= 0; i--) { const xx = i % W2, yy = (i / W2) | 0; if (xx && yy && dist[i] === 9 && dist[i - W2 - 1] <= 2) out[i] = u32(drop); }
-  for (let yy = 0; yy < H2; yy++) for (let xx = 0; xx < W2; xx++) {
-    const i = yy * W2 + xx, q = dist[i];
-    if (q === 1) out[i] = u32('#07070d'); else if (q === 2) out[i] = u32(ring);
-    else if (q === 0) {
-      const sx = xx - O, sy = yy - O, v = at(sx, sy), r = ramp[v];
-      if (v === 'K' || v === 'W') { out[i] = r[2]; continue; }
-      let f = sy / h * 2.6 + .3; /* light at the top, shade at the bottom */
-      if (at(sx, sy - 1) === '.' || at(sx - 1, sy) === '.') f -= 1; /* rim light on top-left edges */
-      if (at(sx, sy + 1) === '.' || at(sx + 1, sy) === '.') f += .9;
-      f = Math.max(0, Math.min(2.999, f)); const k = f | 0; out[i] = r[k + ((f - k) > BAYER[(yy & 3) << 2 | (xx & 3)] ? 1 : 0)];
-    }
-  }
-  return { w: W2, h: H2, out };
-}
-function drawCritter(rows, colors, ring, drop) {
-  const p = critterPixels(rows, colors, ring, drop), c = mk(p.w, p.h);
-  c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return c;
-}
-/* swap the generated look for one of the drawn creatures; picks from values already drawn, so no new random numbers */
+/* pick which creature this is from values already drawn (no new random numbers), then draw its two frames and its blink */
 function dressCritter(c, P, n) {
-  const kind = CRITTER_KINDS[(Math.floor(c.ph * 997) + n) % CRITTER_KINDS.length], def = CRITTERS[kind];
-  if (kind === 'classic') { c.kind = kind; return c; }
-  if (RENDERED[kind]) { c.kind = kind; c.f = [renderCritter(kind, 0, false, P), renderCritter(kind, 1, false, P)]; c.blink = renderCritter(kind, 0, true, P); c.w = c.f[0].width; c.h = c.f[0].height; c.sc = 1; return c; }
-  const colors = { X: def.col || [P.hi, P.hot, P.ramp[3]][Math.floor(c.sp) % 3], A: def.acc || P.hot, W: '#ffffff', K: '#07070d', P: '#ff7fb0' };
-  const ring = Math.floor(c.sp) % 2 ? '#ffffff' : P.hi, drop = P.ramp[1];
-  c.kind = kind; c.f = def.f.map(r => drawCritter(r, colors, ring, drop)); c.blink = def.b ? drawCritter(def.b, colors, ring, drop) : c.f[0];
-  c.w = c.f[0].width; c.h = c.f[0].height; c.sc = Math.min(c.sc, 2);
-  return c;
+  c.kind = CRITTER_KINDS[(Math.floor(c.ph * 997) + n) % CRITTER_KINDS.length];
+  c.f = [renderCritter(c, 0, false, P), renderCritter(c, 1, false, P)]; c.blink = renderCritter(c, 0, true, P);
+  c.w = c.f[0].width; c.h = c.f[0].height; c.sc = 1; return c;
 }
 
 /* ---------- pins ---------- */
@@ -908,7 +884,6 @@ function build(seed) {
   o.body = '8px Silkscreen';
   o.lh = o.body.includes('VT323') ? 11 : 10;
   o.menuFont = pick(['8px "Press Start 2P"', '8px Silkscreen', '16px VT323']);
-  o.titleFx = ['none', 'none', 'wave', 'pulse', 'both'][(seed * 13 + 5) % 5];
   o.title = makeTitle(pick(['SEBSCR.IM', 'sebscr.im', 'SEBSCR.IM']), pick(['Michroma', '"Metal Mania"', 'Bungee', '"Times New Roman"']), R, ri, pick, P, port ? W - 18 : 262);
   o.titleAlign = pick(['l', 'c', 'r']); o.titleY = (o.tickTop ? 18 : 7) + ri(6); o.titleBob = pick([0, 0, 1.5, 2.5]);
   const pw = Math.min(178 + ri(14), W - 14), ph = 118 + ri(12), pxr = ri(8), pyr = ri(8);
@@ -975,7 +950,7 @@ function drawScreen(t, frameN) {
   if (S.binary) { const b = S.binary, sh = Math.floor(t * 2.5); s.globalAlpha = .8; for (let r = 0; r < b.rows; r++) put(T(b.pool[(r * 3 + sh + (r & 1 ? Math.floor(t * 1.3) : 0)) % b.pool.length], '16px VT323', P.hot, false), b.x, b.y + r * 10); s.globalAlpha = 1; }
   /* title */
   const tc = S.title, tx = S.titleAlign === 'l' ? 10 : S.titleAlign === 'r' ? W - tc.width - 8 : (W - tc.width) / 2;
-  drawTitle(tc, tx, S.titleY - tc.y0 + Math.sin(t * 1.3) * S.titleBob, t);
+  s.drawImage(tc, Math.round(tx), Math.round(S.titleY - tc.y0 + Math.sin(t * 1.3) * S.titleBob));
   /* panel */
   s.fillStyle = S.fill; s.fillRect(pn.x, pn.y, pn.w, pn.h);
   let headInk = P.ink;
@@ -1094,16 +1069,6 @@ function drawDeco(kind, x, y, w, h, t) {
     if ((t * 7 % 5) < .35 || (t * 3.1 % 7) < .2) return;
     s.strokeStyle = S.P.hi; s.lineWidth = 1; s.strokeRect(x - 2.5, y - 2.5, w + 5, h + 5);
   }
-}
-
-/* on some channels the title gently waves and/or breathes, as slight as its bob; on others it holds still */
-function drawTitle(tc, tx, ty, t) {
-  const kind = S.titleFx, amp = calm || kind === 'none' ? 0 : 1;
-  if (!amp) { s.drawImage(tc, Math.round(tx), Math.round(ty)); return; }
-  const sc = kind === 'pulse' || kind === 'both' ? 1 + .03 * amp * Math.sin(t * 2.4) : 1, w = tc.width * sc, h = tc.height * sc;
-  const x0 = tx - (w - tc.width) / 2, y0 = ty - (h - tc.height) / 2;
-  if (kind === 'wave' || kind === 'both') { for (let i = 0; i < tc.width; i++) s.drawImage(tc, i, 0, 1, tc.height, Math.round(x0 + i * sc), Math.round(y0 + Math.sin(i * .05 + t * 2.2) * 1.5 * amp), Math.ceil(sc), Math.round(h)); }
-  else s.drawImage(tc, Math.round(x0), Math.round(y0), Math.round(w), Math.round(h));
 }
 
 /* secret channels: a few seeds show something else entirely */
