@@ -1028,9 +1028,9 @@ function titleTrick(now) {
 function drawTitle(tc, tx, ty, t) {
   const amp = calm ? 0 : titleTrick(clock), kind = titleFx.kind;
   if (!amp) { s.drawImage(tc, Math.round(tx), Math.round(ty)); return; }
-  const sc = kind === 'pulse' || kind === 'both' ? 1 + .1 * amp * Math.abs(Math.sin(t * 7)) : 1, w = tc.width * sc, h = tc.height * sc;
+  const sc = kind === 'pulse' || kind === 'both' ? 1 + .03 * amp * Math.sin(t * 2.4) : 1, w = tc.width * sc, h = tc.height * sc;
   const x0 = tx - (w - tc.width) / 2, y0 = ty - (h - tc.height) / 2;
-  if (kind === 'wave' || kind === 'both') { for (let i = 0; i < tc.width; i++) s.drawImage(tc, i, 0, 1, tc.height, Math.round(x0 + i * sc), Math.round(y0 + Math.sin(i * .12 + t * 7) * 3 * amp), Math.ceil(sc), Math.round(h)); }
+  if (kind === 'wave' || kind === 'both') { for (let i = 0; i < tc.width; i++) s.drawImage(tc, i, 0, 1, tc.height, Math.round(x0 + i * sc), Math.round(y0 + Math.sin(i * .05 + t * 2.2) * 1.5 * amp), Math.ceil(sc), Math.round(h)); }
   else s.drawImage(tc, Math.round(x0), Math.round(y0), Math.round(w), Math.round(h));
 }
 
