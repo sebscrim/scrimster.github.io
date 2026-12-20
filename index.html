@@ -1202,7 +1202,7 @@ const PROJECTS = [['SEBSCR.IM', "you're looking at it"], ['TREETOP', 'forest can
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
 const ABOUT = ["hi, i'm seb.", '', 'i made the song too. u like it?'];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear'], ['sebscrim.itch.io', 'https://sebscrim.itch.io/']];
-const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY FOR MORE', 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
+const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY', "IT'S WHAT'S ON", 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1', 'BANG', 'COOL!', 'CRAZY'];
 /* draw n different items with exactly n random numbers, so a seed keeps its look when lists change length */
 function pickN(a, n, R) { const pool = a.slice(), out = []; for (let i = 0; i < n && pool.length; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out; }
@@ -1818,12 +1818,14 @@ else {
       const [t0, y0] = knots[i], [t1, y1] = knots[i + 1], h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u;
       return (2 * u3 - 3 * u2 + 1) * y0 + (u3 - 2 * u2 + u) * h * pace[i] + (3 * u2 - 2 * u3) * y1 + (u3 - u2) * h * pace[i + 1]; };
     const rc = remote.querySelector('.rc'), rest = getComputedStyle(rc).transform, spin = [];
-    for (let i = 0; i <= 80; i++) spin.push({ offset: i / 80, transform: `${rest} translateY(-50%) rotateZ(${(turns(440 + D * i / 80) * 360).toFixed(2)}deg) translateY(50%)` }); /* about its own middle */
+    for (let i = 0; i <= 80; i++) spin.push({ offset: i / 80, transform: `${rest} translateY(-50%) rotateZ(${(turns(440 + D * i / 80) * -360).toFixed(2)}deg) translateY(50%)` }); /* about its own middle, counter-clockwise: a right thumb pushes the far end to the left */
     rc.animate(spin, { duration: D, delay: 440, fill: 'forwards' });
     const o = t => (t - 440) / D;
-    hand.animate([{ transform: 'none', offset: 0, easing: 'ease-in-out' }, { transform: 'translate3d(0, 1.2vh, 0)', offset: o(640), easing: 'cubic-bezier(.2, .7, .3, 1)' },
-      { transform: 'translate3d(-3vh, 8vh, 0)', offset: o(1000), easing: 'ease-in-out' }, { transform: 'translate3d(-5vh, 11vh, 0)', offset: o(2100), easing: 'cubic-bezier(.5, 0, .9, .6)' },
-      { transform: 'translate3d(-8vh, 84vh, 0)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
+    /* a right hand: it comes in from the bottom right corner, so the whole spin leans that way (the remote's plane rolled over to
+       the left, its middle further right) and it leaves toward that corner */
+    hand.animate([{ transform: 'translate3d(0, 0, 0) rotateZ(0deg)', offset: 0, easing: 'ease-in-out' }, { transform: 'translate3d(.5vh, 1.2vh, 0) rotateZ(1.5deg)', offset: o(640), easing: 'cubic-bezier(.2, .7, .3, 1)' },
+      { transform: 'translate3d(22vh, 12vh, 0) rotateZ(-20deg)', offset: o(1000), easing: 'ease-in-out' }, { transform: 'translate3d(25vh, 15vh, 0) rotateZ(-22deg)', offset: o(2100), easing: 'cubic-bezier(.5, 0, .9, .6)' },
+      { transform: 'translate3d(64vh, 104vh, 0) rotateZ(-27deg)', offset: 1 }], { duration: D, delay: 440, fill: 'forwards' }).finished.then(gone, gone);
   };
   addEventListener('click', e => { if (!powered) press(e); }, true);
   addEventListener('keydown', e => { if (!powered && !e.ctrlKey && !e.metaKey && !e.altKey && !['Tab', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) press(e); }, true);
