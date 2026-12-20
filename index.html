@@ -742,10 +742,6 @@ function makeCreature(R, ri, pick, P) {
 
 /* hand-drawn creatures. X body, A accent, W white, K dark, P pink, . empty. f = two walk frames, b = blink frame */
 const CRITTERS = {
-  cat: { col: null, f: [[
-    'X.........X', 'XX.......XX', 'XXXXXXXXXXX', 'XXXXXXXXXXX', 'XXWKXXXWKXX', 'XXKKXXXKKXX', 'XXXXXPXXXXX', 'XXXXKXKXXXX', '.XXXXXXXXX.', '..XXXXXXX..'], [
-    '..........X', 'X........XX', 'XXXXXXXXXXX', 'XXXXXXXXXXX', 'XXWKXXXWKXX', 'XXKKXXXKKXX', 'XXXXXPXXXXX', 'XXXXKXKXXXX', '.XXXXXXXXX.', '..XXXXXXX..']],
-    b: ['X.........X', 'XX.......XX', 'XXXXXXXXXXX', 'XXXXXXXXXXX', 'XXXXXXXXXXX', 'XKKKXXXKKKX', 'XXXXXPXXXXX', 'XXXXKXKXXXX', '.XXXXXXXXX.', '..XXXXXXX..'] },
   invader: { col: null, f: [[
     '..X.....X..', '...X...X...', '..XXXXXXX..', '.XXKXXXKXX.', 'XXXXXXXXXXX', 'X.XXXXXXX.X', 'X.X.....X.X', '...XX.XX...'], [
     '..X.....X..', 'X..X...X..X', 'X.XXXXXXX.X', 'XXXKXXXKXXX', 'XXXXXXXXXXX', '.XXXXXXXXX.', '..X.....X..', '.X.......X.']] },
@@ -756,11 +752,40 @@ const CRITTERS = {
   shades: { col: '#ffd23a', f: [[
     '..XXXXXX..', '.XXXXXXXX.', 'KKKKKKKKKK', 'XKWKKKWKKX', 'XKKKXXKKKX', 'XXXXXXXXXX', 'XXXXXXXKXX', '.XXXKKKXX.', '..XXXXXX..'], [
     '..XXXXXX..', '.XXXXXXXX.', 'KKKKKKKKKK', 'XKKWKKKWKX', 'XKKKXXKKKX', 'XXXXXXXXXX', 'XXXXXXXKXX', '.XXXKKKXX.', '..XXXXXX..']] },
-  snake: { col: '#5cd65c', f: [[
-    'XX.XX.XX.XXXX....', 'XX.XX.XX.XXKX..A.'], [
-    'XX.XX.XX.XXXXP...', 'XX.XX.XX.XXKX..A.']] },
+  cat: { col: '#ffb066', acc: '#ff7fb0', f: [
+    ['.X........X.', '.XX......XX.', '.XPX....XPX.', '.XXXXXXXXXX.', 'XXWKXXXXWKXX', 'XXKKXXXXKKXX', 'XPXXXPPXXXPX', 'XXXXKXXKXXXX', '.XXXXKKXXXX.', '..XXXXXXXX..'],
+    ['..........X.', '.X.......XX.', '.XX.....XPX.', '.XPXXXXXXXX.', 'XXWKXXXXWKXX', 'XXKKXXXXKKXX', 'XPXXXPPXXXPX', 'XXXXKXXKXXXX', '.XXXXKKXXXX.', '..XXXXXXXX..']],
+    b: ['.X........X.', '.XX......XX.', '.XPX....XPX.', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', 'XKKKXXXXKKKX', 'XPXXXPPXXXPX', 'XXXXKXXKXXXX', '.XXXXKKXXXX.', '..XXXXXXXX..'] },
+  dog: { col: '#e8c08a', acc: '#8a5a2a', f: [
+    ['..XXXXXXXX..', 'AAXXXXXXXXAA', 'AAXWKXXWKXAA', 'AAXKKXXKKXAA', 'AAXXXXXXXXAA', '.AXXXKKXXXA.', '..XXKXXKXX..', '..XXXXXXXX..', '....XPPX....', '.....PP.....'],
+    ['..XXXXXXXX..', 'AAXXXXXXXXAA', 'AAXWKXXWKXAA', 'AAXKKXXKKXAA', 'AAXXXXXXXXAA', '.AXXXKKXXXA.', '..XXKXXKXX..', '..XXXPPXXX..', '....XPPX....', '............']],
+    b: ['..XXXXXXXX..', 'AAXXXXXXXXAA', 'AAXXXXXXXXAA', 'AAKKKXXKKKAA', 'AAXXXXXXXXAA', '.AXXXKKXXXA.', '..XXKXXKXX..', '..XXXXXXXX..', '....XPPX....', '.....PP.....'] },
+  bunny: { col: '#f4f0f8', acc: '#ff9ec4', f: [
+    ['.XX...XX.', '.XA...AX.', '.XA...AX.', '.XA...AX.', '.XXXXXXX.', 'XXXXXXXXX', 'XWKXXXWKX', 'XKKXXXKKX', 'AXXXPXXXA', 'XXXKXKXXX', '.XXXXXXX.', '..XX.XX..'],
+    ['.XX......', '.XA......', '.XA...XXX', '.XA...AX.', '.XXXXXXX.', 'XXXXXXXXX', 'XWKXXXWKX', 'XKKXXXKKX', 'AXXXPXXXA', 'XXXKXKXXX', '.XXXXXXX.', '..XX.XX..']],
+    b: ['.XX...XX.', '.XA...AX.', '.XA...AX.', '.XA...AX.', '.XXXXXXX.', 'XXXXXXXXX', 'XXXXXXXXX', 'KKKXXXKKK', 'AXXXPXXXA', 'XXXKXKXXX', '.XXXXXXX.', '..XX.XX..'] },
+  frog: { col: '#5cc85c', acc: '#c8f0a0', f: [
+    ['.XX....XX.', 'XWKX..XWKX', 'XKKXXXXKKX', 'XXXXXXXXXX', 'XPXXXXXXPX', 'XKXXXXXXKX', 'XXKKKKKKXX', 'XXXXXXXXXX', 'XX.XXXX.XX'],
+    ['.XX....XX.', 'XWKX..XWKX', 'XKKXXXXKKX', 'XXXXXXXXXX', 'XPXXXXXXPX', 'XKXXXXXXKX', 'XXKKKKKKXX', 'XXXAAAAXXX', 'XX.AAAA.XX']],
+    b: ['.XX....XX.', 'XXXX..XXXX', 'KKKXXXXKKK', 'XXXXXXXXXX', 'XPXXXXXXPX', 'XKXXXXXXKX', 'XXKKKKKKXX', 'XXXXXXXXXX', 'XX.XXXX.XX'] },
+  ghost: { col: '#e8f0ff', acc: '#ff9ec4', f: [
+    ['...XXXX...', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXKKXXKKXX', 'XXWKXXWKXX', 'XAXXXXXXAX', 'XXXXKKXXXX', 'XXXXKKXXXX', 'XXXXXXXXXX', 'X.XX.XX.XX'],
+    ['...XXXX...', '.XXXXXXXX.', 'XXXXXXXXXX', 'XXKKXXKKXX', 'XXWKXXWKXX', 'XAXXXXXXAX', 'XXXXKKXXXX', 'XXXXKKXXXX', 'XXXXXXXXXX', 'XX.XX.XX.X']] },
+  chick: { col: '#ffe14a', acc: '#ff9a1a', f: [
+    ['...XX...', '..XXXX..', '.XKXXKX.', '.XXAAXX.', 'XXXXXXXX', 'XXXXXXXX', '.XXXXXX.', '..A..A..'],
+    ['...XX...', '..XXXX..', '.XKXXKX.', 'XXXAAXXX', '.XXXXXX.', '.XXXXXX.', '.XXXXXX.', '..A..A..']] },
+  robot: { col: '#b8c0cc', acc: '#5ef0ff', f: [
+    ['....AA....', '....XX....', 'XXXXXXXXXX', 'XAAXXXXAAX', 'XAAXXXXAAX', 'XXXXXXXXXX', 'XXKWKWKWXX', 'XXXXXXXXXX', '..XX..XX..'],
+    ['....KK....', '....XX....', 'XXXXXXXXXX', 'XAAXXXXAAX', 'XAAXXXXAAX', 'XXXXXXXXXX', 'XXWKWKWKXX', 'XXXXXXXXXX', '..XX..XX..']],
+    b: ['....AA....', '....XX....', 'XXXXXXXXXX', 'XXXXXXXXXX', 'XAAXXXXAAX', 'XXXXXXXXXX', 'XXKWKWKWXX', 'XXXXXXXXXX', '..XX..XX..'] },
+  octopus: { col: '#c87cff', acc: '#ff9ec4', f: [
+    ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XWKXXWKX.', '.XKKXXKKX.', '.XAXKKXAX.', 'XXXXXXXXXX', 'X.X.XX.X.X', 'X..X..X..X'],
+    ['...XXXX...', '..XXXXXX..', '.XXXXXXXX.', '.XWKXXWKX.', '.XKKXXKKX.', '.XAXKKXAX.', 'XXXXXXXXXX', '.X.XX.XX.X', '.X..X..X..']] },
+  alien: { col: '#9cff8a', acc: '#ffffff', f: [
+    ['..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XKKKXXKKKX', 'XAKKXXAKKX', '.XXXXXXXX.', '..XKKKKX..', '...XXXX...'],
+    ['..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', 'XKKKXXKKKX', 'XAKKXXAKKX', '.XXXXXXXX.', '..XXXXXX..', '...XXXX...']] },
 };
-const CRITTER_KINDS = Object.keys(CRITTERS);
+const CRITTER_KINDS = [...Object.keys(CRITTERS), 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
 function drawCritter(rows, colors) {
   const h = rows.length, w = rows[0].length, c = mk(w + 2, h + 2), x = c.getContext('2d'), id = x.createImageData(w + 2, h + 2), d = id.data;
   const at = (xx, yy) => (xx < 0 || yy < 0 || xx >= w || yy >= h) ? '.' : rows[yy][xx];
@@ -774,9 +799,10 @@ function drawCritter(rows, colors) {
 /* swap the generated look for one of the drawn creatures; picks from values already drawn, so no new random numbers */
 function dressCritter(c, P, n) {
   const kind = CRITTER_KINDS[(Math.floor(c.ph * 997) + n) % CRITTER_KINDS.length], def = CRITTERS[kind];
-  const colors = { X: def.col || [P.hi, P.hot, P.ramp[3]][Math.floor(c.sp) % 3], A: kind === 'snake' ? '#ff3b3b' : P.hot, W: '#ffffff', K: '#07070d', P: '#ff7fb0' };
+  if (kind === 'classic') { c.kind = kind; return c; }
+  const colors = { X: def.col || [P.hi, P.hot, P.ramp[3]][Math.floor(c.sp) % 3], A: def.acc || P.hot, W: '#ffffff', K: '#07070d', P: '#ff7fb0' };
   c.kind = kind; c.f = def.f.map(r => drawCritter(r, colors)); c.blink = def.b ? drawCritter(def.b, colors) : c.f[0];
-  c.w = c.f[0].width; c.h = c.f[0].height; c.sc = Math.min(c.sc, kind === 'snake' ? 2 : 3);
+  c.w = c.f[0].width; c.h = c.f[0].height; c.sc = Math.min(c.sc, 3);
   return c;
 }
 
@@ -945,7 +971,7 @@ function drawScreen(t, frameN) {
       const lo = c.mode === 'walkTicker' ? 6 : pn.x, hi = (c.mode === 'walkTicker' ? W - 6 : pn.x + pn.w) - cw, span = Math.max(1, hi - lo), ph = (t * c.sp + c.ph * 40) % (span * 2);
       x = lo + (ph < span ? ph : span * 2 - ph); flip = ph >= span;
       y = (c.mode === 'walkTicker' ? (S.tickTop ? H - 6 : S.tickY) : pn.y - (S.border === 'hazard' ? 4 : 1)) - chh + c.sc;
-    } else if (c.mode === 'float' && c.kind !== 'snake') { x = c.fx * W / 320 + Math.sin(t * .5 + c.ph) * 34 - cw / 2; y = c.fy * H / 240 + Math.sin(t * .83 + c.ph * 2) * 22 - chh / 2; flip = Math.cos(t * .5 + c.ph) < 0; }
+    } else if (c.mode === 'float') { x = c.fx * W / 320 + Math.sin(t * .5 + c.ph) * 34 - cw / 2; y = c.fy * H / 240 + Math.sin(t * .83 + c.ph * 2) * 22 - chh / 2; flip = Math.cos(t * .5 + c.ph) < 0; }
     else { x = pn.x + pn.w - cw - 8 - c.ph * 6; y = pn.y - chh + c.sc - (S.border === 'hazard' ? 4 : 1); fr = ((t + c.ph) % 3.2) < .15 ? c.blink : c.f[0]; if (((t + c.ph) % 5) < .25) y -= 3; }
     const jt = (clock - (c.jumpAt || -1e9)) / 450; if (jt >= 0 && jt < 1) y -= Math.sin(jt * Math.PI) * 14;
     x = Math.round(x); y = Math.round(y);
@@ -995,10 +1021,16 @@ function drawOSD() {
   if (chAt > 0 && clock - chAt < 900) { const ch = T('CH ' + String(S.seed).padStart(2, '0'), '32px VT323', '#44ff44', true); put(ch, W - ch.tw - 10, S.tickTop ? 16 : 6); }
 }
 /* sticker decorations */
-function drawFlames(x, y, w, t) { /* pixel flames licking up from the top edge */
-  for (let i = 0; i < w; i++) {
-    const h = 2 + Math.abs(Math.sin(i * .9 + t * 9) + Math.sin(i * .37 - t * 6.3) + .6 * Math.sin(i * 2.1 + t * 13)) * 2.6;
-    for (let j = 0; j < h; j++) { const f = j / h; s.fillStyle = f < .3 ? '#e0301e' : f < .65 ? '#ff9a1a' : '#fff3a0'; s.fillRect(x + i, y - 1 - j, 1, 1); }
+/* classic frame-by-frame pixel flames: three drawn frames, stepped like a sprite, tiled along the top edge */
+const FLAME = [[
+  '..R...', '..R..R', '.RO..R', '.ROR.R', 'ROYORR', 'ROYYOR', 'RYYYOR', 'OYYYYO'], [
+  '...R..', 'R..R..', 'R.ROR.', 'RRORR.', 'RROYOR', 'ROYYOR', 'ROYYYR', 'OYYYYO'], [
+  '......', '.R..R.', '.R..RO', 'RORROR', 'ROYORR', 'RYYYOR', 'ROYYYR', 'OYYYYO']];
+const FLAME_COL = { R: '#d8281a', O: '#ff8a14', Y: '#ffe76a' };
+function drawFlames(x, y, w, t) {
+  for (let tx = 0, n = 0; tx < w; tx += 6, n++) {
+    const f = FLAME[(Math.floor(t * 9) + n * 2) % 3];
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 6 && tx + i < w; i++) { const v = f[j][i]; if (v === '.') continue; s.fillStyle = FLAME_COL[v]; s.fillRect(x + tx + i, y - 8 + j, 1, 1); }
   }
 }
 function drawDeco(kind, x, y, w, h, t) {
@@ -1017,16 +1049,9 @@ function drawDeco(kind, x, y, w, h, t) {
   }
 }
 
-/* the title's party tricks: every so often it waves or pulses like a splash text, then settles */
-let titleFx = { kind: 'none', at: 0, dur: 0, next: 4000 };
-function titleTrick(now) {
-  if (titleFx.kind !== 'none' && now - titleFx.at > titleFx.dur) titleFx = { kind: 'none', at: 0, dur: 0, next: now + 4000 + Math.random() * 8000 };
-  if (titleFx.kind === 'none' && now > titleFx.next) titleFx = { kind: ['wave', 'pulse', 'wave', 'both'][Math.floor(Math.random() * 4)], at: now, dur: 1800 + Math.random() * 1600, next: 0 };
-  if (titleFx.kind === 'none') return 0;
-  const k = (now - titleFx.at) / titleFx.dur; return Math.sin(Math.min(1, k) * Math.PI); /* 0 -> 1 -> 0 */
-}
+/* the title gently waves and breathes all the time, as slight as its bob */
 function drawTitle(tc, tx, ty, t) {
-  const amp = calm ? 0 : titleTrick(clock), kind = titleFx.kind;
+  const amp = calm ? 0 : 1, kind = 'both';
   if (!amp) { s.drawImage(tc, Math.round(tx), Math.round(ty)); return; }
   const sc = kind === 'pulse' || kind === 'both' ? 1 + .03 * amp * Math.sin(t * 2.4) : 1, w = tc.width * sc, h = tc.height * sc;
   const x0 = tx - (w - tc.width) / 2, y0 = ty - (h - tc.height) / 2;
