@@ -513,7 +513,7 @@ const sfx = (() => {
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
       if (!ready()) return;
-      if (tv()) { clack(); const f = hiss('bandpass', 3200, .6, env(.32, .006, .2, .08), .3); f.frequency.exponentialRampToValueAtTime(1800, context.currentTime + .28); }
+      if (tv()) { clack(); const f = hiss('bandpass', 3200, .6, env(.32, .006, .08, .05), .15); f.frequency.exponentialRampToValueAtTime(1800, context.currentTime + .14); }
       else { const f = context.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3500; f.connect(env(.06, .002, .06, .04));
         const o = context.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(2000, context.currentTime); o.frequency.exponentialRampToValueAtTime(700, context.currentTime + .1);
         o.connect(f); o.start(); o.stop(context.currentTime + .15); }
@@ -846,10 +846,10 @@ function build(seed) {
   o.binary = ch(.35) ? { x: o.mirror ? W - 86 - ri(10) : 12 + ri(10), y: 150 + ri(20), rows: 3 + ri(3), pool: Array.from({ length: 10 }, () => Array.from({ length: 12 }, () => R() < .5 ? '0' : '1').join(' ')) } : null;
   if (port && o.binary) { o.binary.y = o.menuY + 17; o.binary.rows = Math.min(o.binary.rows, 3); }
   o.fx = pick(['none', 'tear', 'vhs', 'ghost', 'roll', 'none']);
-  if (S && !calm) jumpAt = clock + 260;
-  if (S) chAt = clock + 260;
+  if (S && !calm) jumpAt = clock + 130;
+  if (S) chAt = clock + 130;
   if (S) sfx.channel();
-  S = o; sel = 0; hover = -1; staticUntil = clock + 260;
+  S = o; sel = 0; hover = -1; staticUntil = clock + 130;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
 }
 
@@ -940,16 +940,16 @@ function drawPost(bt) {
   ];
   const x = S.port ? 14 : 24; let y = S.port ? 40 : 34;
   lines.forEach(([name, val], i) => {
-    if (bt < 120 + i * 150) return;
+    if (bt < 60 + i * 75) return;
     const str = val ? name + ':' + val : name, bad = val && val !== 'OK';
     put(T(str, '16px VT323', i === lines.length - 1 ? '#ffffff' : bad ? '#ffcc33' : '#44ff44', true), x, y); y += 16;
   });
-  if ((bt / 400 | 0) % 2) { s.fillStyle = '#44ff44'; s.fillRect(x, y + 2, 7, 12); }
+  if ((bt / 200 | 0) % 2) { s.fillStyle = '#44ff44'; s.fillRect(x, y + 2, 7, 12); }
 }
 function drawOSD() {
   const c = T('SEED ' + S.seed, '16px VT323', '#44ff44', true); put(c, S.mirror ? 12 : W - c.tw - 12, S.hudY);
   /* big channel number for a moment after every channel change, like an old set */
-  if (chAt > 0 && clock - chAt < 1800) { const ch = T('CH ' + String(S.seed).padStart(2, '0'), '32px VT323', '#44ff44', true); put(ch, W - ch.tw - 10, S.tickTop ? 16 : 6); }
+  if (chAt > 0 && clock - chAt < 900) { const ch = T('CH ' + String(S.seed).padStart(2, '0'), '32px VT323', '#44ff44', true); put(ch, W - ch.tw - 10, S.tickTop ? 16 : 6); }
 }
 /* secret channels: a few seeds show something else entirely */
 const SECRET = {
@@ -1158,7 +1158,7 @@ function render(now, t, dt) {
   /* switching on: a bright line that opens up into the picture */
   let sx = 1, sy = 1, gain = 1; const bt = now - bootAt;
   if (!calm && bt < 700) { if (mode === 2) gain = ease(bt / 500); else { sx = ease((bt - 80) / 170); sy = .006 + .994 * ease((bt - 250) / 330); gain = bt < 80 ? 0 : 1 + 2.2 * (1 - ease((bt - 250) / 450)); } }
-  const jt = (now - jumpAt) / 240, jump = mode === 1 && jt > 0 && jt < 1 ? .22 * (1 - jt) * (1 - jt) : 0;
+  const jt = (now - jumpAt) / 120, jump = mode === 1 && jt > 0 && jt < 1 ? .22 * (1 - jt) * (1 - jt) : 0;
   // At a fractional scale, a one-pixel line between dots would shimmer.
   const K = lcdK, gr = !Number.isInteger(K) ? 1 : K >= 4 ? .42 : K === 3 ? .55 : K === 2 ? .78 : 1;
   const lit = (K - 1) * (K - 1) / (K * K);
@@ -1210,10 +1210,10 @@ function frame(now) {
   const bt = now - bootAt;
   if (!saver && clock - lastInput > 120000 && bt > 2000) drawSaver(); /* starts the saver */
   if (saver) { hits = []; drawSaver(); }
-  else if (!calm && bt < 1500) drawPost(bt); else if (now < staticUntil) drawStatic();
+  else if (!calm && bt < 750) drawPost(bt); else if (now < staticUntil) drawStatic();
   else if (SECRET[S.seed]) { hits = []; SECRET[S.seed](t); }
   else { drawScreen(t, frameN); if (S.seed === 1225) drawSnow(t); }
-  if (!saver && (calm || bt >= 1500)) drawOSD();
+  if (!saver && (calm || bt >= 750)) drawOSD();
   ambient();
   if (gl) render(now, t, dt);
 }
