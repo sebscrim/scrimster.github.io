@@ -829,7 +829,7 @@ const CRITTER_KINDS = [...Object.keys(RENDERED), 'invader', 'classic', 'classic'
 function dressCritter(c, P, n) {
   c.kind = CRITTER_KINDS[(Math.floor(c.ph * 997) + n) % CRITTER_KINDS.length];
   c.f = [renderCritter(c, 0, false, P), renderCritter(c, 1, false, P)]; c.blink = renderCritter(c, 0, true, P);
-  c.w = c.f[0].width; c.h = c.f[0].height; c.sc = RENDERED[c.kind] ? 1 : Math.min(2, c.sc); /* flat ones used to go up to 3x, which made a dense one a huge block */ return c;
+  c.w = c.f[0].width; c.h = c.f[0].height; c.sc = c.kind === 'classic' ? Math.min(2, c.sc) : 1; /* flat ones used to go up to 3x, which made a dense one a huge block */ return c;
 }
 
 /* ---------- pins ---------- */
