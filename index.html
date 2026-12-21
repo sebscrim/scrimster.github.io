@@ -1862,7 +1862,7 @@ function render(now, t, dt) {
   pass(pOut, null, cw, chh); bind(0, a.tex); bind(1, bl.tex); bind(2, tSrc);
   gl.uniform1i(pOut.u('uSig'), 0); gl.uniform1i(pOut.u('uBloom'), 1); gl.uniform1i(pOut.u('uSrc'), 2);
   gl.uniform2f(pOut.u('uRes'), W, H); gl.uniform2f(pOut.u('uCurv'), cv[0], cv[1]); gl.uniform2f(pOut.u('uPow'), Math.max(sx, .001), sy);
-  gl.uniform1f(pOut.u('uTime'), t % 1000); gl.uniform1f(pOut.u('uCrt'), mode);
+  gl.uniform1f(pOut.u('uTime'), gain ? t % 1000 : 0); gl.uniform1f(pOut.u('uCrt'), mode); /* off: the clock stops, so the grain on the dark glass holds still instead of crawling (Seb, 2026-12-20) */
   gl.uniform1f(pOut.u('uK'), K); gl.uniform2f(pOut.u('uOrg'), Math.floor((cw - K * W) / 2), Math.floor((chh - K * H) / 2)); gl.uniform2f(pOut.u('uGrid'), gr, 1 / (lit + (1 - lit) * gr)); gl.uniform1f(pOut.u('uRoll'), S.fx === 'roll' ? 1 : .25);
   gl.uniform1f(pOut.u('uMask'), Math.max(1, Math.round(chh / 800)));
   gl.uniform1f(pOut.u('uScan'), ease((ppl - 2) / 1.5)); gl.uniform1f(pOut.u('uFw'), 1 / ppl);
