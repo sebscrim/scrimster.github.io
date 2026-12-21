@@ -472,6 +472,8 @@
 'use strict';
 const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const music = document.getElementById('music');
+const MUSIC_LEVEL = .84; /* all music 1.5 dB down (Seb, 2026-12-21: "a db or 2 quieter"); sound effects are not affected */
+music.volume = MUSIC_LEVEL;
 const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1]]; /* the-vision (music-vision.mp3?v=2, 1 play) is out of the rotation for now (Seb, 2026-12-20); the file stays in the repo */
@@ -520,7 +522,7 @@ function playTrack(i, buffer) {
   // A decoded buffer wraps on the audio clock, independent of animation frames.
   const plays = track(i)[1], t0 = context.currentTime + .05, end = t0 + buffer.duration * plays;
   const out = context.createGain(); /* short fade at the very end: some tracks stop dead */
-  out.gain.setValueAtTime(1, end - 1.5); out.gain.linearRampToValueAtTime(0, end);
+  out.gain.value = MUSIC_LEVEL; out.gain.setValueAtTime(MUSIC_LEVEL, end - 1.5); out.gain.linearRampToValueAtTime(0, end);
   out.connect(context.destination); /* plain stereo on both sets: Seb preferred it to the TV speaker filter */
   loop = context.createBufferSource(); loop.out = out;
   loop.buffer = buffer;
