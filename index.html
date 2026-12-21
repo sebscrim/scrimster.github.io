@@ -1252,7 +1252,7 @@ RENDERED.tornado = k => { const parts = [];
   for (const [dx, dy] of [[-7, 0], [6, -2], [-4, -5], [8, 1]].map(([a, c], j) => [a * (j % 2 === k % 2 ? 1 : -.7), c - (k + j) % 3])) parts.push(['r', Math.round(15 + dx), Math.round(26 + dy), 1, 1, '#d2ae74']);
   return parts; };
 RENDERED.tornado.size = 1; RENDERED.tornado.frames = 4;
-function renderCritter(c, k, b, P) { const p = RENDERED[c.kind] ? renderParts(RENDERED[c.kind](k, b, P), P, RENDERED[c.kind].size || CRITTER_SIZE) : flatCritter(c, k, b, P), cv = mkMem(p.w, p.h); cv.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); return cv; }
+function renderCritter(c, k, b, P) { const p = RENDERED[c.kind] ? renderParts(RENDERED[c.kind](k, b, P), P, RENDERED[c.kind].size || CRITTER_SIZE) : flatCritter(c, k, b, P), cv = mkMem(p.w, p.h); cv.getContext('2d', MEM).putImageData(new ImageData(new Uint8ClampedArray(p.out.buffer), p.w, p.h), 0, 0); cv.oy = p.oy; return cv; }
 /* bomb and tornado came later and are dealt out separately (dressCritter), so the earlier creatures stay on the seeds they were on */
 const LATE_KINDS = ['bomb', 'tornado'];
 const CRITTER_KINDS = [...Object.keys(RENDERED).filter(k => !LATE_KINDS.includes(k)), 'invader', 'classic', 'classic', 'classic', 'classic', 'classic', 'classic']; /* classic = the old randomly generated creature */
@@ -1537,11 +1537,14 @@ function carry(e) { if (!drag) return; const [x, y] = toScreen(e);
   drag.c.held = [x - drag.gx, y - drag.gy]; }
 function letGo() { if (!drag) return false; const c = drag.c, moved = drag.moved; drag = null; /* true when it was really carried */
   if (c.held) { c.off = [c.held[0] - c.home[0], c.held[1] - c.home[1]]; c.freeAt = clock; c.held = null; } return moved; }
+/* where each rendered creature's own eyes are, in its 28-dot drawing box: the burnt eyes go there (the bunny's face sits under its ears) */
+const EYE_Y = { smiley: 11, shades: 12, skull: 12, eyeball: 13, ufo: 11, alien: 13.5, cat: 14, dog: 12, bunny: 17, ghost: 12, frog: 9.6, octopus: 13, robot: 12, chick: 14 };
 function toasty(c, fr) { /* the frame burnt to soot, with a pair of wide cartoon eyes */
   const m = c.toast || (c.toast = new Map()); let cv = m.get(fr); if (cv) return cv;
   const w = fr.width, h = fr.height, d = fr.getContext('2d', MEM).getImageData(0, 0, w, h), q = new Uint32Array(d.data.buffer), SOOT = u32('#17171d'), ASH = u32('#30303a'), INK = u32('#07070d'), WHITE = u32('#ffffff');
   for (let i = 0; i < q.length; i++) if (q[i] >>> 24) q[i] = q[i] === INK ? INK : ((i % w) * 3 + ((i / w) | 0) * 5) % 7 === 0 ? ASH : SOOT;
-  const big = w >= 15, ew = big ? 3 : 2, gap = big ? 3 : 2, x0 = Math.floor((w - gap) / 2) - ew, y0 = Math.round(h * .34) - (big ? 1 : 0);
+  const big = w >= 15, ew = big ? 3 : 2, gap = big ? 3 : 2, x0 = Math.floor((w - gap) / 2) - ew, f = RENDERED[c.kind] && (RENDERED[c.kind].size || CRITTER_SIZE);
+  const y0 = EYE_Y[c.kind] != null && fr.oy != null ? Math.max(0, Math.min(h - ew, Math.round(EYE_Y[c.kind] * f - fr.oy - ew / 2))) : Math.round(h * .34) - (big ? 1 : 0);
   for (const [ex, px] of [[x0, x0 + ew - 1], [w - x0 - ew, w - x0 - ew]]) for (let y = 0; y < ew; y++) for (let x = 0; x < ew; x++) { const k = (y0 + y) * w + ex + x;
     if (q[k] >>> 24) q[k] = y === ew - 1 && ex + x === px ? INK : WHITE; } /* pupils low and turned in: dazed */
   cv = mkMem(w, h); cv.getContext('2d', MEM).putImageData(d, 0, 0); m.set(fr, cv); return cv;
