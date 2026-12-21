@@ -474,7 +474,7 @@ const tall = matchMedia('(max-aspect-ratio: 1/1)');
 const music = document.getElementById('music');
 const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
-const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1], ['music-vision.mp3?v=2', 1]];
+const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1]]; /* the-vision (music-vision.mp3?v=2, 1 play) is out of the rotation for now (Seb, 2026-12-20); the file stays in the repo */
 /* not in the rotation: the song joke's last resort (track number TRACKS.length). Mozart, Eine kleine Nachtmusik, first movement; a public-domain recording from Musopen via Wikimedia Commons */
 const ENCORE = ['music-mozart.mp3?v=2', 1], CHEER = 'yay.mp3?v=2', BOOM = 'boom.mp3?v=1', track = i => TRACKS[i] || ENCORE;
 /* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
@@ -1261,7 +1261,10 @@ const PROJECTS = [['SEBSCR.IM', 'you are here'], ['TREETOP', 'forest canopy ai f
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
 const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask']]; /* a [text, 'ask'] line opens the song joke's box when clicked */
 /* the song joke: what the box says. "no" moves down the list, cutting to a song not yet turned down each time; the line before the last plays ENCORE, and the last line only has OK */
-const ASKS = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', "FINE. I'LL DUST ONE OFF FROM THE BACK.", 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
+const ASK_LINES = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', "FINE. I'LL DUST ONE OFF FROM THE BACK.", 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
+/* each line between the first and the ENCORE line cuts to a song not heard yet: with fewer songs than that, a repeated line is dropped */
+let askSpare = (ASK_LINES.length - 3) - (TRACKS.length - 1);
+const ASKS = ASK_LINES.filter((l, i) => !(l && l === ASK_LINES[i + 1] && askSpare-- > 0));
 const ASK_YES = 'YES', ASK_NO = 'NO', ASK_OK = 'OK', ASK_THANKS = 'THANKS', ASK_GREAT = 'GREAT!'; /* the word that flashes across the screen after a YES: ASK_THANKS straight away, ASK_GREAT when a NO came first */
 let askOpen = false, askStage = 0, askHeard = [], partyWord = '', partyAt = 0, bursts = [], confetti = [];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear'], ['sebscrim.itch.io', 'https://sebscrim.itch.io/']];
