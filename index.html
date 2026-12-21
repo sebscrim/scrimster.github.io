@@ -476,7 +476,7 @@ const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1]]; /* the-vision (music-vision.mp3?v=2, 1 play) is out of the rotation for now (Seb, 2026-12-20); the file stays in the repo */
 /* not in the rotation: the song joke's last resort (track number TRACKS.length). Mozart, Eine kleine Nachtmusik, first movement; a public-domain recording from Musopen via Wikimedia Commons */
-const ENCORE = ['music-mozart.mp3?v=2', 1], CHEER = 'yay.mp3?v=2', BOOM = 'boom.mp3?v=1', track = i => TRACKS[i] || ENCORE;
+const ENCORE = ['music-mozart.mp3?v=2', 1], CHEER = 'yay.mp3?v=2', BOOM = 'boom.mp3?v=1', GLASS = 'glass.mp3?v=1', track = i => TRACKS[i] || ENCORE;
 /* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
    onAt: when the picture comes on, a moment after the button press. */
 let powered = tall.matches, onAt = 0;
@@ -612,7 +612,7 @@ prepareMusic();
    Phone: key beeps, a digital chirp on a new seed, a two-note power-on.
    They go through the music's audio context, so the mute button silences them too. */
 const sfx = (() => {
-  let out, noise, tvBed, booted = false; const clips = {};
+  let out, noise, tvBed, booted = false, lastTap = -1; const clips = {};
   const tv = () => !tall.matches;
   function ready() {
     if (!context || context.state !== 'running') return false;
@@ -642,8 +642,8 @@ const sfx = (() => {
     if (context && !clips[url]) clips[url] = fetch(url).then(r => { if (!r.ok) throw new Error('no sound'); return r.arrayBuffer(); }).then(a => context.decodeAudioData(a)).catch(() => { clips[url] = null; return null; });
     return clips[url] || Promise.resolve(null);
   }
-  function playClip(url, level) { const asked = performance.now(); /* dropped if it would come in more than 1.5 s late */
-    clip(url).then(b => { if (!b || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(), g = context.createGain(); g.gain.value = level; src.buffer = b; src.connect(g).connect(out); src.start(); });
+  function playClip(url, level, from = 0, dur) { const asked = performance.now(); /* dropped if it would come in more than 1.5 s late; from and dur play one piece of the file */
+    clip(url).then(b => { if (!b || performance.now() - asked > 1500 || !ready()) return; const src = context.createBufferSource(), g = context.createGain(); g.gain.value = level; src.buffer = b; src.connect(g).connect(out); src.start(0, from, dur); });
   }
   function clack(at = context.currentTime) { /* TV button: plastic click and a little body */
     hiss('bandpass', 2600, 1.2, env(.5, .001, .004, .03, at), .04, at);
@@ -672,7 +672,7 @@ const sfx = (() => {
       hiss('lowpass', 500, .7, env(.4, .002, .02, .12, at), .2, at);
       hiss('bandpass', 7000, .8, env(.05, .05, .25, .5, at + .1), .9, at + .1);
     } else { beep(880, at); beep(1320, at + .12); }
-    bed();
+    bed(); if (tv()) clip(GLASS); /* fetched now, so the first tap on the glass is not late */
   }
   return {
     boot,
@@ -685,9 +685,8 @@ const sfx = (() => {
     yay(pops) { if (!ready()) return; const at = context.currentTime; /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
       playClip(CHEER, .45); /* Seb: full level was "a tiny bit too loud", and .7 "still a bit too loud" */
       for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
-    glass() { if (!ready() || !tv()) return; const at = context.currentTime; /* a fingertip on the tube's thick glass: a dull thump, a short knock, a faint ring (Seb, 2026-12-21) */
-      tone('sine', 150, env(.42, .002, 0, .07, at), .09, at, 85); hiss('bandpass', 1700, 2.6, env(.3, .001, .004, .028, at), .04, at);
-      tone('sine', 2380, env(.035, .001, 0, .09, at), .11, at); tone('sine', 3730, env(.02, .001, 0, .06, at), .08, at); },
+    glass() { if (!ready() || !tv()) return; /* a fingertip on the glass (Seb, 2026-12-21): glass.mp3 holds five taps, half a second each; play one, never the same one twice running */
+      let k = Math.floor(Math.random() * (lastTap < 0 ? 5 : 4)); if (lastTap >= 0 && k >= lastTap) k++; lastTap = k; playClip(GLASS, .55, k * .5, .5); },
     dice(land) { if (!ready()) return; const at = context.currentTime; /* a rattle as it tumbles, then the knock of landing */
       for (const [d, v] of [[0, .22], [.17, .16], [.33, .18]]) if (d < land) hiss('bandpass', 4200 - d * 3000, 1.6, env(v, .001, .002, .018, at + d), .025, at + d);
       hiss('bandpass', 2200, 1.2, env(.42, .001, .004, .03, at + land), .04, at + land); tone('sine', 260, env(.22, .002, 0, .05, at + land), .06, at + land, 130); },
@@ -1317,7 +1316,7 @@ const SECTIONS = MENU.map(m => m[0]);
 /* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
 const PROJECTS = [['SEBSCR.IM', 'you are here'], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
-const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask']]; /* a [text, 'ask'] line opens the song joke's box when clicked */
+const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask', 'i did not make this song too. u like it?']]; /* a [text, 'ask'] line opens the song joke's box when clicked; a third entry is what it says while the Mozart (ENCORE) plays */
 /* the song joke: what the box says. "no" moves down the list, cutting to a song not yet turned down each time; the line before the last plays ENCORE, and the last line only has OK */
 const ASK_LINES = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', "FINE. I'LL DUST ONE OFF FROM THE BACK.", 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
 /* each line between the first and the ENCORE line cuts to a song not heard yet: with fewer songs than that, a repeated line is dropped */
@@ -1583,7 +1582,7 @@ function drawScreen(t, frameN) {
     put(T(n + (url ? ' >' : ''), S.body, on ? '#ffffff' : P.hi, true), cx, cy); cy += S.lh - 1;
     if (d) for (const l of wrap(d.toUpperCase(), S.body, tw - 6)) { put(T(l, S.body, P.ink, true), cx + 6, cy); cy += S.lh; }
     if (url) hits.push({ x: cx - 4, y: y0 - 2, w: tw + 8, h: cy - y0 + 1, url }); }
-  else if (kind === 'about') for (const p of ABOUT) { const [txt, act] = Array.isArray(p) ? p : [p], y0 = cy;
+  else if (kind === 'about') for (const p of ABOUT) { const [said, act, encore] = Array.isArray(p) ? p : [p], txt = encore && trackI === TRACKS.length ? encore : said, y0 = cy;
     if (txt) for (const l of wrap(txt.toUpperCase(), S.body, tw)) { put(T(l, S.body, act ? (hover === 'ask' ? '#ffffff' : P.hi) : P.ink, true), cx, cy); cy += S.lh + 2; } else cy += S.lh + 2;
     if (act) hits.push({ x: cx - 3, y: y0 - 3, w: tw + 6, h: cy - y0 + 2, key: 'ask', act: () => { sfx.button(); askOpen = true; warmNext(); sfx.warm(); } }); }
   else for (const [label, url] of LINKS) {
