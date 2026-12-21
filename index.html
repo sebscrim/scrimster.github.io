@@ -476,7 +476,7 @@ const speakers = document.querySelectorAll('.sound');
 /* the songs: [file, plays in a row]. Short tracks repeat before the next one comes on. The order is shuffled */
 const TRACKS = [['music.mp3?v=2', 3], ['music-woah.mp3?v=2', 1], ['music-jungle.mp3?v=2', 1]]; /* the-vision (music-vision.mp3?v=2, 1 play) is out of the rotation for now (Seb, 2026-12-20); the file stays in the repo */
 /* not in the rotation: the song joke's last resort (track number TRACKS.length). Mozart, Eine kleine Nachtmusik, first movement; a public-domain recording from Musopen via Wikimedia Commons */
-const ENCORE = ['music-mozart.mp3?v=2', 1], CHEER = 'yay.mp3?v=2', BOOM = 'boom.mp3?v=1', GLASS = 'glass.mp3?v=1', FIREWORK = 'firework.mp3?v=1', DICE = 'dice.mp3?v=1', track = i => TRACKS[i] || ENCORE;
+const ENCORE = ['music-mozart.mp3?v=2', 1], CHEER = 'yay.mp3?v=2', BOOM = 'boom.mp3?v=1', GLASS = 'glass.mp3?v=1', FIREWORK = 'firework.mp3?v=2', DICE = 'dice.mp3?v=1', track = i => TRACKS[i] || ENCORE;
 /* powered: the TV starts switched off and waits for the remote (see "the remote" at the end); the flip phone is on from the start.
    onAt: when the picture comes on, a moment after the button press. */
 let powered = tall.matches, onAt = 0;
@@ -694,7 +694,7 @@ const sfx = (() => {
     boom() { if (ready()) playClip(BOOM, .5); },
     yay(pops) { if (!ready()) return; /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a firework for each burst */
       playClip(CHEER, .45); /* Seb: full level was "a tiny bit too loud", and .7 "still a bit too loud" */
-      for (const p of pops) { const r = .9 + Math.random() * .2; playClip(FIREWORK, .3, 0, undefined, r, Math.max(0, p - .364 / r)); } }, /* firework.mp3: the end of the whistle, the bang at 0.364 s (on the burst), then crackle; each a little higher or lower */
+      for (const p of pops) playClip(FIREWORK, .5, 0, undefined, .74 + Math.random() * .12, p); }, /* firework.mp3: just the bang (Seb: the crackle "blends into the applause"), on each burst, played slower for a deeper boom ("a bit deeper"), each a little different */
     glass() { if (!ready() || !tv()) return; /* a fingertip on the glass (Seb, 2026-12-21): glass.mp3 holds five taps, half a second each; play one, never the same one twice running */
       let k = Math.floor(Math.random() * (lastTap < 0 ? 5 : 4)); if (lastTap >= 0 && k >= lastTap) k++; lastTap = k; playClip(GLASS, .55, k * .5, .5, 1.2); }, /* rate 1.2: about three semitones up (Seb: "a bit higher pitch") */
     dice() { if (ready()) playClip(DICE, .5); }, /* a real die rolling on a table (dice.mp3) */
