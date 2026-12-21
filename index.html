@@ -1326,7 +1326,7 @@ const SECTIONS = MENU.map(m => m[0]);
 /* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
 const PROJECTS = [['SEBSCR.IM', 'you are here'], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
-const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask', 'i did not make this song too. u like it?', '*cough* how about that weather?']]; /* a [text, 'ask'] line opens the song joke's box when clicked; the third entry is what it says while the Mozart (ENCORE) plays, the fourth once the joke has ended in silence */
+const ABOUT = ["hi, i'm seb.", '', ['i made this song too. u like it?', 'ask', 'i did not make this song too. u like it?', '*cough* how about that weather?']]; /* a [text, 'ask'] line opens the song joke's box when clicked; the third entry is what it says while the Mozart (ENCORE) plays, the fourth once the joke has ended in silence */
 /* the song joke: what the box says. "no" moves down the list, cutting to a song not yet turned down each time; the line before the last plays ENCORE, and the last line only has OK */
 const ASK_LINES = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', "FINE. I'LL DUST ONE OFF FROM THE BACK.", 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
 /* each line between the first and the ENCORE line cuts to a song not heard yet: with fewer songs than that, a repeated line is dropped */
