@@ -1781,7 +1781,8 @@ void main(){
   col *= 1.0 - 0.22 * dot(c, c) * 0.5;
   float e = length(max(q - 0.93, 0.0)) - 0.07; col *= smoothstep(0.0, -0.02, e) * step(q.x, 1.0) * step(q.y, 1.0);
   col *= uGain;
-  col += vec3(0.006, 0.007, 0.008) * v.y + (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.005;
+  /* the glass's faint sheen, plus the grain of a live tube: no grain while the set is off (Seb, 2026-12-20) */
+  col += vec3(0.006, 0.007, 0.008) * v.y + (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.005 * step(0.0001, uGain);
   gl_FragColor = vec4(pow(max(col, 0.0), vec3(1.0 / 2.2)), 1.0);
 }`;
 let pSig, pBlur, pOut, tSrc, sigT = [], blH, bl, cur = 0;
@@ -1862,7 +1863,7 @@ function render(now, t, dt) {
   pass(pOut, null, cw, chh); bind(0, a.tex); bind(1, bl.tex); bind(2, tSrc);
   gl.uniform1i(pOut.u('uSig'), 0); gl.uniform1i(pOut.u('uBloom'), 1); gl.uniform1i(pOut.u('uSrc'), 2);
   gl.uniform2f(pOut.u('uRes'), W, H); gl.uniform2f(pOut.u('uCurv'), cv[0], cv[1]); gl.uniform2f(pOut.u('uPow'), Math.max(sx, .001), sy);
-  gl.uniform1f(pOut.u('uTime'), gain ? t % 1000 : 0); gl.uniform1f(pOut.u('uCrt'), mode); /* off: the clock stops, so the grain on the dark glass holds still instead of crawling (Seb, 2026-12-20) */
+  gl.uniform1f(pOut.u('uTime'), t % 1000); gl.uniform1f(pOut.u('uCrt'), mode);
   gl.uniform1f(pOut.u('uK'), K); gl.uniform2f(pOut.u('uOrg'), Math.floor((cw - K * W) / 2), Math.floor((chh - K * H) / 2)); gl.uniform2f(pOut.u('uGrid'), gr, 1 / (lit + (1 - lit) * gr)); gl.uniform1f(pOut.u('uRoll'), S.fx === 'roll' ? 1 : .25);
   gl.uniform1f(pOut.u('uMask'), Math.max(1, Math.round(chh / 800)));
   gl.uniform1f(pOut.u('uScan'), ease((ppl - 2) / 1.5)); gl.uniform1f(pOut.u('uFw'), 1 / ppl);
