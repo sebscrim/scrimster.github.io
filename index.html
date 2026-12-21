@@ -530,7 +530,7 @@ function playTrack(i, buffer) {
   if (plays > 1) loop.stop(end);
   trackI = i; nextI = drawTrack(i); nextUp = null; loadAt = end - 40;
   loop.onended = () => {
-    out.disconnect();
+    out.disconnect(); if (askOpen) { askOpen = false; askStage = 0; } /* the song the joke's box was about is over: that round of the joke is too */
     const n = nextI; /* next track missing: this one goes round again */
     (nextUp || loadTrack(n)).then(b => playTrack(n, b), () => playTrack(i, buffer));
   };
@@ -553,7 +553,7 @@ function skipTrack(to) {
     playTrack(n, b); warmNext();
   }, () => {});
 }
-/* the song joke's last line plays no music (Seb, 2026-12-21); the rotation picks up again once the box is closed, however it closes (see frame) */
+/* the song joke's last line stops the music, and it stays off (Seb, 2026-12-21): the About line then asks about the weather, and clicking it offers to bring the music back (answer) */
 let hushed = false;
 function hush() {
   hushed = true; ++skips; /* a cut still loading no longer lands */
@@ -1326,14 +1326,15 @@ const SECTIONS = MENU.map(m => m[0]);
 /* name, one line about it, and a link if there is something public to open. Up to five fit the panel, each with a one-line description. */
 const PROJECTS = [['SEBSCR.IM', 'you are here'], ['TREETOP', 'forest canopy ai for ios', 'https://github.com/sebscrim/TreeTop'], ['LINUX STUFF', 'my hand-built desktop'],
   ['GEM ANALYZER', 'ml that ids + prices gems', 'https://github.com/JunyiiBlvd/481DLCGIPG']];
-const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask', 'i did not make this song too. u like it?']]; /* a [text, 'ask'] line opens the song joke's box when clicked; a third entry is what it says while the Mozart (ENCORE) plays */
+const ABOUT = ["hi, i'm seb.", '', ['i made the song too. u like it?', 'ask', 'i did not make this song too. u like it?', '*cough* how about that weather?']]; /* a [text, 'ask'] line opens the song joke's box when clicked; the third entry is what it says while the Mozart (ENCORE) plays, the fourth once the joke has ended in silence */
 /* the song joke: what the box says. "no" moves down the list, cutting to a song not yet turned down each time; the line before the last plays ENCORE, and the last line only has OK */
 const ASK_LINES = ['', 'HOW ABOUT NOW?', 'HOW ABOUT NOW?', 'OK OK. NOW I FIGURED EVERYTHING OUT. THIS ONE FOR SURE.', "FINE. I'LL DUST ONE OFF FROM THE BACK.", 'TOUGH CROWD.']; /* the first box sits under the question itself, so it needs no words; the line before the last comes with ENCORE */
 /* each line between the first and the ENCORE line cuts to a song not heard yet: with fewer songs than that, a repeated line is dropped */
 let askSpare = (ASK_LINES.length - 3) - (TRACKS.length - 1);
 const ASKS = ASK_LINES.filter((l, i) => !(l && l === ASK_LINES[i + 1] && askSpare-- > 0));
+const ASK_BACK = 'BRING THE MUSIC BACK?', ASK_BACK_NO = 'SORRY FOR ASKING.'; /* after the silent end: the weather line asks this; NO gets the second, and the box closes by itself */
 const ASK_YES = 'YES', ASK_NO = 'NO', ASK_OK = 'OK', ASK_THANKS = 'THANKS', ASK_GREAT = 'GREAT!'; /* the word that flashes across the screen after a YES: ASK_THANKS straight away, ASK_GREAT when a NO came first */
-let askOpen = false, askStage = 0, askHeard = [], partyWord = '', partyAt = 0, bursts = [], confetti = [];
+let askOpen = false, askBack = 0, backAt = 0, askStage = 0, askHeard = [], partyWord = '', partyAt = 0, bursts = [], confetti = [];
 const LINKS = [['github.com/sebscrim', 'https://github.com/sebscrim'], ['linkedin.com/in/sebastian-scrimenti', 'https://www.linkedin.com/in/sebastian-scrimenti/'], ['soundcloud.com/mrnewyear', 'https://soundcloud.com/mrnewyear'], ['sebscrim.itch.io', 'https://sebscrim.itch.io/']];
 const TICKS = ['WELCOME TO SEBSCR.IM', 'NO TWO VISITS ALIKE', 'PLEASE DO NOT TAP THE GLASS', 'BELIEVE YOUR EYES', 'DRINK WATER', 'TUNE IN WEEKLY', "IT'S WHAT'S ON", 'YOUR POTENTIAL IS LIMITLESS', 'ALSO CHECK OUT MR. NEW YEAR', '99.999 UPTIME'];
 const STICKERS = ['NEW!', 'MORE', '24/7', 'HOT', 'WOW', 'FREE!', 'NO.1', 'BANG', 'COOL!', 'CRAZY'];
@@ -1453,7 +1454,7 @@ function build(seed, passing) {
   if (S && !calm) jumpAt = clock + 130;
   if (S) chAt = clock + 130;
   if (S) sfx.channel();
-  S = o; sel = 0; hover = -1; askOpen = false; blasts = []; drag = null; staticUntil = clock + 130;
+  S = o; sel = 0; hover = -1; askOpen = false; askStage = 0; askBack = 0; blasts = []; drag = null; staticUntil = clock + 130;
   if (passing) return; /* a seed flipped past at switch-on leaves the address alone */
   surf = null;
   history.replaceState(null, '', '#' + seed); try { sessionStorage.setItem('seed', seed); } catch (e) {}
@@ -1473,6 +1474,7 @@ function askNext() { /* the track a NO would cut to now; null when the next line
 }
 function answer(yes) {
   sfx.button();
+  if (askBack) { if (askBack === 2) return; if (yes) { askOpen = false; askBack = 0; hushed = false; skipTrack(); } else { askBack = 2; backAt = clock; } return; }
   if (askStage >= ASKS.length - 1) { askOpen = false; askStage = 0; return; }
   if (yes) { partyWord = askStage ? ASK_GREAT : ASK_THANKS; askOpen = false; askStage = 0; startParty(); return; }
   if (!askStage) askHeard = [];
@@ -1480,13 +1482,14 @@ function answer(yes) {
   if (to != null) { askHeard.push(to); skipTrack(to); } else if (askStage === ASKS.length - 1) hush();
 }
 function drawAsk() {
-  const P = S.P, pn = S.panel, w = Math.min(150, pn.w - 12), lines = ASKS[askStage] ? wrap(ASKS[askStage], S.body, w - 14) : [], h = (lines.length ? 9 + lines.length * (S.lh + 1) : 5) + 21;
-  const x = Math.round(pn.x + (pn.w - w) / 2), y = Math.max(pn.y + 16, pn.y + pn.h - h - 9); /* low in the panel, so the line that was clicked stays in view above it */
+  const say = askBack === 1 ? ASK_BACK : askBack === 2 ? ASK_BACK_NO : ASKS[askStage], P = S.P, pn = S.panel, w = Math.min(150, pn.w - 12), lines = say ? wrap(say, S.body, w - 14) : [], h = (lines.length ? 9 + lines.length * (S.lh + 1) : 5) + (askBack === 2 ? 4 : 21);
+  const line = hits.find(q => q.key === 'ask'), low = Math.max(pn.y + 16, pn.y + pn.h - h - 9); /* low in the panel, so the line that was clicked stays in view above it; */
+  const x = Math.round(pn.x + (pn.w - w) / 2), y = line ? Math.max(low, Math.min(line.y + line.h + 2, pn.y + pn.h - h - 2)) : low; /* lower still when that line wraps, as far as the panel allows */
   s.fillStyle = '#000'; s.fillRect(x + 3, y + 3, w, h); s.fillStyle = DARK; s.fillRect(x, y, w, h);
   s.strokeStyle = P.hi; s.lineWidth = 1; s.strokeRect(x + .5, y + .5, w - 1, h - 1);
   lines.forEach((l, i) => { const c = T(l, S.body, P.ink, true); put(c, x + (w - c.tw) / 2, y + 7 + i * (S.lh + 1)); });
   hits.unshift({ x, y, w, h, key: 'box', block: true });
-  const names = askStage >= ASKS.length - 1 ? [[ASK_OK, true, 'ok']] : [[ASK_YES, true, 'yes'], [ASK_NO, false, 'no']], bw = 34, gap = 12, bx0 = x + Math.round((w - names.length * bw - (names.length - 1) * gap) / 2), by = y + h - 18;
+  const names = askBack === 2 ? [] : !askBack && askStage >= ASKS.length - 1 ? [[ASK_OK, true, 'ok']] : [[ASK_YES, true, 'yes'], [ASK_NO, false, 'no']], bw = 34, gap = 12, bx0 = x + Math.round((w - names.length * bw - (names.length - 1) * gap) / 2), by = y + h - 18;
   names.forEach(([n, v, id], i) => { const bx = bx0 + i * (bw + gap), on = hover === 'ask-' + id, c = T(n, '8px Silkscreen', on ? DARK : P.hi, !on);
     s.fillStyle = on ? P.hi : DARK; s.fillRect(bx, by, bw, 12); s.strokeStyle = P.hi; s.strokeRect(bx + .5, by + .5, bw - 1, 11);
     put(c, bx + (bw - c.tw) / 2, by + 2); hits.unshift({ x: bx, y: by, w: bw, h: 12, key: 'ask-' + id, act: () => answer(v) }); });
@@ -1592,9 +1595,9 @@ function drawScreen(t, frameN) {
     put(T(n + (url ? ' >' : ''), S.body, on ? '#ffffff' : P.hi, true), cx, cy); cy += S.lh - 1;
     if (d) for (const l of wrap(d.toUpperCase(), S.body, tw - 6)) { put(T(l, S.body, P.ink, true), cx + 6, cy); cy += S.lh; }
     if (url) hits.push({ x: cx - 4, y: y0 - 2, w: tw + 8, h: cy - y0 + 1, url }); }
-  else if (kind === 'about') for (const p of ABOUT) { const [said, act, encore] = Array.isArray(p) ? p : [p], txt = encore && trackI === TRACKS.length ? encore : said, y0 = cy;
+  else if (kind === 'about') for (const p of ABOUT) { const [said, act, encore, weather] = Array.isArray(p) ? p : [p], txt = weather && hushed && !(askOpen && !askBack) ? weather : encore && trackI === TRACKS.length ? encore : said, y0 = cy;
     if (txt) for (const l of wrap(txt.toUpperCase(), S.body, tw)) { put(T(l, S.body, act ? (hover === 'ask' ? '#ffffff' : P.hi) : P.ink, true), cx, cy); cy += S.lh + 2; } else cy += S.lh + 2;
-    if (act) hits.push({ x: cx - 3, y: y0 - 3, w: tw + 6, h: cy - y0 + 2, key: 'ask', act: () => { sfx.button(); askOpen = true; warmNext(); sfx.warm(); } }); }
+    if (act) hits.push({ x: cx - 3, y: y0 - 3, w: tw + 6, h: cy - y0 + 2, key: 'ask', act: () => { if (askOpen) return; sfx.button(); askOpen = true; askStage = 0; askBack = hushed ? 1 : 0; warmNext(); sfx.warm(); } }); } /* always from the start: no box left over from an earlier round. After the silent end it asks to bring the music back */
   else for (const [label, url] of LINKS) {
     const y0 = cy, lines = wrap(label.toUpperCase(), S.body, tw - 10), on = hover === url;
     put(T('>', S.body, P.hot, true), cx + (on ? Math.round(Math.sin(t * 8)) : 0), cy);
@@ -1657,8 +1660,7 @@ function drawScreen(t, frameN) {
   else if (S.hud === 'diag') { const st = sysState(); put(T((S.port ? 'LCD' : 'TUBE') + ':' + st.tube + ' SND:' + st.snd, '8px Silkscreen', '#44ff44', true), hx, hy + 2); }
   else if (S.hud === 'rec') { if ((t % 1) < .6) { s.fillStyle = '#ff2020'; s.fillRect(hx, hy + 3, 6, 6); } put(T('REC', '16px VT323', '#ffffff', true), hx + 10, hy - 1); }
   if (blasts.length) drawBlasts();
-  if (askOpen && kind !== 'about') askOpen = false;
-  if (askOpen) drawAsk();
+  if (askOpen && kind === 'about') drawAsk(); /* the box stays while another section is shown, and is there again on the way back (Seb, 2026-12-21) */
   if (partyAt) drawParty(frameN);
   /* screen-space effects: bad-signal glitches, so they go with the tube/LCD effect switch (off = a clean, steady picture; Seb, 2026-12-20) */
   if (!crtOn) return;
@@ -1986,7 +1988,7 @@ function frame(now) {
   if (++rafCount < Math.max(1, Math.floor(16.7 / rafGap + .3))) return; rafCount = 0;
   if (!powered || now < onAt) { clock = now; hits = []; s.fillStyle = '#000'; s.fillRect(0, 0, W, H); ambient(); if (gl) render(now, now / 1000, 0); return; } /* switched off */
   if (bootAt < 0) bootAt = now;
-  if (hushed && !askOpen) { hushed = false; skipTrack(); } /* the song joke's box closed after its silent last line: music again */
+  if (askBack === 2 && clock - backAt > 1800) { askOpen = false; askBack = 0; } /* the reply to a no about bringing the music back closes by itself */
   const dt = Math.min(100, now - clock); clock = now; const t = now / 1000; frameN++;
   const bt = now - bootAt;
   if (surf && !saver && bt >= OPEN + 750) { /* the picture is up: flip on, or land */
@@ -2039,7 +2041,7 @@ const ACT = {
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => { if (!S) return; sfx.button(); ACT[b.dataset.act](); });
 addEventListener('keydown', e => {
   if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (askOpen) { const k = e.key.toLowerCase(); if (k === 'y' || k === 'n' || k === 'escape' || k === 'enter') { if (k === 'escape') askOpen = false; else answer(k !== 'n'); e.preventDefault(); return; } }
+  if (askOpen && MENU[sel][1] === 'about') { const k = e.key.toLowerCase(); if (k === 'y' || k === 'n' || k === 'escape' || k === 'enter') { if (k === 'escape') { askOpen = false; askStage = 0; askBack = 0; } else answer(k !== 'n'); e.preventDefault(); return; } }
   const act = { s: 'seed', S: 'seed', r: 'seed', R: 'seed', t: 'fx', T: 'fx', ArrowRight: 'next', ArrowLeft: 'prev', ArrowDown: 'down', ArrowUp: 'up' }[e.key];
   if (!act) return;
   if (act === 'fx') sfx.button();
