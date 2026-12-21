@@ -685,6 +685,12 @@ const sfx = (() => {
     yay(pops) { if (!ready()) return; const at = context.currentTime; /* children's "yay" over applause, made to sound like an old 8-bit multimedia clip; then a soft thump and crackle for each firework */
       playClip(CHEER, .45); /* Seb: full level was "a tiny bit too loud", and .7 "still a bit too loud" */
       for (const p of pops) { hiss('lowpass', 700, .7, env(.3, .003, .02, .22, at + p), .28, at + p); hiss('highpass', 5200, .7, env(.05, .02, .1, .5, at + p + .05), .7, at + p + .05); } },
+    glass() { if (!ready() || !tv()) return; const at = context.currentTime; /* a fingertip on the tube's thick glass: a dull thump, a short knock, a faint ring (Seb, 2026-12-21) */
+      tone('sine', 150, env(.42, .002, 0, .07, at), .09, at, 85); hiss('bandpass', 1700, 2.6, env(.3, .001, .004, .028, at), .04, at);
+      tone('sine', 2380, env(.035, .001, 0, .09, at), .11, at); tone('sine', 3730, env(.02, .001, 0, .06, at), .08, at); },
+    dice(land) { if (!ready()) return; const at = context.currentTime; /* a rattle as it tumbles, then the knock of landing */
+      for (const [d, v] of [[0, .22], [.17, .16], [.33, .18]]) if (d < land) hiss('bandpass', 4200 - d * 3000, 1.6, env(v, .001, .002, .018, at + d), .025, at + d);
+      hiss('bandpass', 2200, 1.2, env(.42, .001, .004, .03, at + land), .04, at + land); tone('sine', 260, env(.22, .002, 0, .05, at + land), .06, at + land, 130); },
     squeak() { if (!ready()) return; const at = context.currentTime, o = tone('square', 700, env(.06, .004, .05, .06, at), .14, at); o.frequency.exponentialRampToValueAtTime(1700, at + .05); o.frequency.exponentialRampToValueAtTime(900, at + .13); },
     channel() {
       if (!ready()) return;
@@ -1132,7 +1138,8 @@ const INVADER = [['..X.....X..', '...X...X...', '..XXXXXXX..', '.XXKXXXKXX.', 'X
 /* ---- rendered creatures: tiny lit 3D-style figures (balls, boxes, flat details), dithered down to a few tones like a pre-rendered sprite ----
    parts, painted in order:  ['b',x,y,rx,ry,col,gloss]  lit ball      ['x',x,y,w,h,col]  lit box       ['e',x,y,rx,ry,col,rot]  flat ellipse
                              ['r',x,y,w,h,col]  flat rect             ['t',x1,y1,x2,y2,x3,y3,col,tone]  flat triangle   ['a',cx,cy,r,a0,a1,col]  thin arc
-                             ['cut',y,shift]  scalloped bottom edge */
+                             ['cut',y,shift]  scalloped bottom edge
+                             ['h',x,y,rx,ry]  hole (clears what is under it)    ['o',x,y,rx,ry,irx,iry,col,half,rot]  lit flat ring, half 1 = front only, -1 = back only */
 const CRITTER_SIZE = .68; /* the rendered creatures are laid out in a 28 px box; this shrinks them to sit with the small flat ones */
 function scaleParts(parts, f) {
   const r1 = v => Math.max(1, Math.round(v * f));
@@ -1171,7 +1178,12 @@ function renderParts(parts, P, f = CRITTER_SIZE) {
     } else if (k === 't') { const [, x1, y1, x2, y2, x3, y3, col, tn = 2] = p, v = ramp(col)[tn], e = (ax, ay, bx, by, x, y) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = e(x1, y1, x2, y2, x + .5, y + .5), b = e(x2, y2, x3, y3, x + .5, y + .5), c = e(x3, y3, x1, y1, x + .5, y + .5); if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) set(x, y, v); }
     } else if (k === 'a') { const [, cx, cy, r, a0, a1, col] = p, v = u32(col); for (let a = a0; a <= a1; a += .5 / r) set(cx + Math.cos(a) * r - .5, cy + Math.sin(a) * r - .5, v);
-    } else if (k === 'cut') { const [, y0, sh] = p; for (let y = y0; y < N; y++) for (let x = 0; x < N; x++) if (y > y0 + 1 || ((x + sh) >> 1 & 1)) px[y * N + x] = 0; }
+    } else if (k === 'cut') { const [, y0, sh] = p; for (let y = y0; y < N; y++) for (let x = 0; x < N; x++) if (y > y0 + 1 || ((x + sh) >> 1 & 1)) px[y * N + x] = 0;
+    } else if (k === 'h') { const [, cx, cy, rx, ry] = p; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = (x + .5 - cx) / rx, b = (y + .5 - cy) / ry; if (a * a + b * b <= 1) px[y * N + x] = 0; }
+    } else if (k === 'o') { const [, cx, cy, rx, ry, irx, iry, col, half = 0, rot = 0] = p, c = Math.cos(rot), sn = Math.sin(rot);
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = x + .5 - cx, dy = y + .5 - cy, a = dx * c + dy * sn, b = dy * c - dx * sn;
+        if ((a / rx) ** 2 + (b / ry) ** 2 > 1 || (a / irx) ** 2 + (b / iry) ** 2 <= 1 || half * b < 0) continue;
+        set(x, y, tone(col, 3.3 - 1.6 * (a / rx + 1) + (b < 0 ? -.6 : 0), x, y)); } }
   }
   let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let i = 0; i < N * N; i++) if (px[i]) { const x = i % N, y = (i / N) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const w = x1 - x0 + 3, h = y1 - y0 + 3, out = new Uint32Array(w * h), at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? 0 : px[y * N + x];
@@ -1251,6 +1263,52 @@ function pinStar(R, ri, pick, P) { const n = 4 + ri(6), S = 27, c = mk(S, S), x 
 function pinBadge(R, ri, pick, P) { const c = mk(44, 15), x = c.getContext('2d'), a = pick([P.hot, P.hi, P.ramp[2]]); x.fillStyle = a; x.fillRect(0, 0, 44, 15); x.fillStyle = mixc(a, '#000000', .45); x.fillRect(0, 8, 44, 7); x.fillStyle = '#fff'; x.fillRect(0, 0, 44, 1); x.fillRect(0, 0, 1, 15); x.fillStyle = DARK; x.fillRect(0, 14, 44, 1); x.fillRect(43, 0, 1, 15); const t = T(pick(STICKERS), '8px Silkscreen', '#ffffff', true); x.drawImage(t, Math.round((44 - t.tw) / 2) - 2, 1); return c; }
 function pinOrb(R, P) { const S = 21, c = mk(S, S), x = c.getContext('2d'), id = x.createImageData(S, S), d = id.data, cols = [P.ramp[1], P.ramp[2], P.ramp[3], '#ffffff'].map(hex), lx = -.5, ly = -.6; for (let y = 0; y < S; y++) for (let xx = 0; xx < S; xx++) { const dx = (xx - 10) / 10, dy = (y - 10) / 10, dd = dx * dx + dy * dy, o = (y * S + xx) * 4; if (dd > 1) continue; let col; if (dd > .8) col = [7, 7, 13]; else { const nz = Math.sqrt(1 - dd); let v = Math.max(0, Math.min(.999, .15 + dx * lx + dy * ly + nz * .5)) * 3; const k = v | 0; col = cols[k + ((v - k) > BAYER[(y & 3) << 2 | (xx & 3)] ? 1 : 0)]; } d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; } x.putImageData(id, 0, 0); return c; }
 function pinSmiley(P) { const c = mk(19, 19), x = c.getContext('2d'); x.beginPath(); x.arc(9.5, 9.5, 9, 0, 7); x.fillStyle = DARK; x.fill(); x.beginPath(); x.arc(9.5, 9.5, 7.6, 0, 7); x.fillStyle = P.hi; x.fill(); crisp(c); x.fillStyle = '#fff'; x.fillRect(5, 4, 2, 1); x.fillStyle = DARK; x.fillRect(6, 6, 2, 3); x.fillRect(11, 6, 2, 3); x.fillRect(5, 11, 1, 1); x.fillRect(13, 11, 1, 1); x.fillRect(6, 12, 7, 1); return c; }
+/* the later pins (2026-12-21, Seb's ask): small lit objects drawn by the creatures' renderer at their own size (no shrinking), so they share its light, dither and outline */
+const DIE_SIDES = [, [2, 3], [3, 1], [1, 2], [2, 6], [1, 3], [2, 4]]; /* the two faces that show beside the top one, never its opposite (opposite faces add up to 7) */
+const PIPS = [, [[.5, .5]], [[.25, .25], [.75, .75]], [[.25, .25], [.5, .5], [.75, .75]], [[.25, .25], [.75, .25], [.25, .75], [.75, .75]],
+  [[.25, .25], [.75, .25], [.5, .5], [.25, .75], [.75, .75]], [[.25, .22], [.25, .5], [.25, .78], [.75, .22], [.75, .5], [.75, .78]]];
+const PIN_PARTS = {
+  die: face => { /* a cube seen from above at an angle: top, left and right faces, the light from the top left */
+    const A = [2, 6], B = [11, 1.5], C = [20, 6], D = [11, 10.5], E = [2, 15.5], F = [11, 20], G = [20, 15.5], W = '#ece8df';
+    const pips = (n, o, e1, e2, top) => PIPS[n].map(([u, v]) => { const x = o[0] + u * e1[0] + v * e2[0], y = o[1] + u * e1[1] + v * e2[1];
+      return top ? ['r', Math.round(x - 1), Math.round(y - .5), 2, 1, n === 1 ? '#d8303a' : K] : ['r', Math.round(x - 1), Math.round(y - 1), 2, 2, K]; });
+    const [l, r] = DIE_SIDES[face];
+    return [['t', ...A, ...B, ...C, W, 3], ['t', ...A, ...C, ...D, W, 3], ['t', ...A, ...D, ...F, W, 2], ['t', ...A, ...F, ...E, W, 2], ['t', ...D, ...C, ...G, W, 1], ['t', ...D, ...G, ...F, W, 1],
+      ...pips(face, B, [9, 4.5], [-9, 4.5], 1), ...pips(l, A, [9, 4.5], [0, 9.5]), ...pips(r, D, [9, -4.5], [0, 9.5])]; },
+  sun: k => [...Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4 + k * Math.PI / 16, at = (r, d) => [11 + Math.cos(a + d) * r, 11 + Math.sin(a + d) * r];
+    return ['t', ...at(6.2, -.3), ...at(6.2, .3), ...at(10.6, 0), '#ffb21a', 3]; }), ['b', 11, 11, 5.6, 5.6, '#ffcc22']],
+  moon: () => [['b', 10, 11, 8.5, 8.5, '#f6eecb', 0], ['e', 5.5, 13.5, 1.5, 1.2, '#d3c594'], ['e', 4.5, 8.5, 1, 1, '#d3c594'], ['e', 7.5, 17, 1, .8, '#d3c594'], ['h', 15.6, 8.6, 7.4, 8.2]],
+  planet: P => [['o', 12.5, 12, 12, 4.6, 9.2, 2.9, mixc(P.hi, '#ffffff', .35), -1, -.26], ['b', 12.5, 12, 6.8, 6.8, P.hot], ['o', 12.5, 12, 12, 4.6, 9.2, 2.9, mixc(P.hi, '#ffffff', .35), 1, -.26]],
+  eight: () => [['b', 10, 10, 8.5, 8.5, '#262632'], ['e', 8.5, 8, 3.6, 3.4, '#f4f1ec'], ['r', 7, 5, 3, 1, K], ['r', 7, 7, 3, 1, K], ['r', 7, 9, 3, 1, K], ['r', 7, 6, 1, 1, K], ['r', 9, 6, 1, 1, K], ['r', 7, 8, 1, 1, K], ['r', 9, 8, 1, 1, K]],
+  wink: () => [['b', 10, 10, 9, 9, '#ffd21f'], ['e', 6.6, 7.4, 1.1, 2.1, K], ['r', 6, 6, 1, 1, '#ffffff'], ['a', 13.6, 8.8, 2.2, Math.PI + .3, 2 * Math.PI - .3, K], ['r', 11, 8, 1, 1, K], ['r', 16, 8, 1, 1, K],
+    ['a', 10, 10, 5.4, .45, 2.7, '#4a2400'], ['a', 10, 10.7, 5.4, .55, 2.6, '#4a2400'], ['b', 12, 17.4, 2.6, 2.8, '#ff5f8f', 0], ['r', 12, 16, 1, 3, '#c22e5a'], ['r', 10, 15, 5, 1, '#4a2400']],
+};
+const NEW_PINS = Object.keys(PIN_PARTS);
+/* which pins are the later kinds: about one in three, from a hash of the seed and the pin's place in the list (no random numbers drawn, so other seeds stay as they were) */
+function newPinKind(seed, i) {
+  let h = Math.imul(seed ^ 0x5bd1e995, 0x27d4eb2d) ^ Math.imul(i + 1, 0x165667b1); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h >>>= 0;
+  return h % 3 ? null : { kind: NEW_PINS[(h >>> 4) % NEW_PINS.length], face: 1 + (h >>> 12) % 6 };
+}
+function dressPin(kind, face, P) {
+  if (kind === 'die') { const faces = [, 1, 2, 3, 4, 5, 6].map(f => renderPin(PIN_PARTS.die(f, P), P)); return { kind, c: faces[face], faces, face, from: face, rollAt: -1e9 }; }
+  if (kind === 'sun') { const frames = [0, 1, 2, 3].map(k => renderPin(PIN_PARTS.sun(k, P), P)); return { kind, c: frames[0], frames }; }
+  return { kind, c: renderPin(PIN_PARTS[kind](P), P, kind === 'moon') };
+}
+/* click or tap the die: it tumbles and lands on another face */
+const ROLL = 600;
+function rollDie(p) {
+  p.from = p.face; let f = 1 + Math.floor(Math.random() * 5); if (f >= p.face) f++; p.face = f; p.c = p.faces[f];
+  p.rollAt = calm ? -1e9 : clock; sfx.dice(calm ? 0 : ROLL / 1000);
+}
+function renderPin(parts, P, glow) { /* glow: a soft halo of moonlight around the shape */
+  const p = renderParts(parts, P, 1), g = glow ? 3 : 0, w = p.w + g * 2, h = p.h + g * 2, cv = mkMem(w, h), x = cv.getContext('2d', MEM), id = x.createImageData(w, h), d = id.data;
+  for (let y = 0; y < p.h; y++) for (let xx = 0; xx < p.w; xx++) { const v = p.out[y * p.w + xx]; if (v) { const o = ((y + g) * w + xx + g) * 4; d[o] = v & 255; d[o + 1] = v >> 8 & 255; d[o + 2] = v >> 16 & 255; d[o + 3] = 255; } }
+  if (glow) { const on = (xx, y) => xx >= 0 && y >= 0 && xx < w && y < h && d[(y * w + xx) * 4 + 3] === 255;
+    for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { if (on(xx, y)) continue; let best = 9;
+      for (let j = -g; j <= g; j++) for (let i = -g; i <= g; i++) if (on(xx + i, y + j)) best = Math.min(best, Math.hypot(i, j));
+      if (best < 9) { const o = (y * w + xx) * 4; d[o] = 255; d[o + 1] = 244; d[o + 2] = 200; d[o + 3] = Math.round(90 * (1 - best / (g + 1))); } } }
+  x.putImageData(id, 0, 0); return cv;
+}
 
 /* ---------- content (Seb's draft: ~/Notes/sebscr.im/site-copy.md) ---------- */
 /* menu entries in order: [label, what the panel shows] */
@@ -1371,14 +1429,15 @@ function build(seed, passing) {
     ? [[o.panel.x - 8, o.panel.y - 16], [o.panel.x + pw - 16, pb - 10, 2], [o.panel.x + pw - 15, o.panel.y - 9], [o.panel.x - 11, pb - 10, 2], [6 + s1 * 1.3, o.menuY + 15 + (s2 >> 2), 1], [W / 2 - 8 + s3 * 1.4, o.menuY + 16 + (s4 >> 1), 1]]
     : [[o.panel.x - 12, o.panel.y - 18], [o.panel.x + pw - 16, pb - 12], [o.panel.x + pw - 14, o.panel.y - 10], [o.panel.x - 6, pb - 14], [freeX + s1, 156 + Math.round(s2 * .6), 1], [freeX + 20 + s3, 158 + s4, 1]], R);
   o.pins = []; const np = 2 + ri(3);
-  for (let i = 0; i < np; i++) { const k = ri(5); const c = inMem(k === 0 ? pinHazard(P) : k === 1 ? pinStar(R, ri, pick, P) : k === 2 ? pinBadge(R, ri, pick, P) : k === 3 ? pinOrb(R, P) : pinSmiley(P));
+  for (let i = 0; i < np; i++) { const k = ri(5); let c = inMem(k === 0 ? pinHazard(P) : k === 1 ? pinStar(R, ri, pick, P) : k === 2 ? pinBadge(R, ri, pick, P) : k === 3 ? pinOrb(R, P) : pinSmiley(P));
+    const nw = newPinKind(seed, i), later = nw && dressPin(nw.kind, nw.face, P); if (later) c = later.c; /* the old pin is still drawn first, so every random number after it stays the same */
     let x = Math.max(1, Math.min(spots[i][0], W - c.width - 2)), y = spots[i][1]; if (spots[i][2] === 1) y = Math.min(y, o.hudY - c.height - 3); else if (spots[i][2]) y = pb + 11 - c.height;
     if (spots[i][2] !== 1 && x < o.panel.x + pw / 2) {
       // Let the stickers hang off the left edge instead of covering the first letters.
       y = y < o.panel.y ? o.panel.y - c.height + 2 : pb;
       if (port) y = Math.min(y, o.menuY - c.height - 3);
     }
-    o.pins.push({ c, x, y, bob: ch(.4) ? R() * 6 : -1, deco: k === 2 ? ['flames', 'marquee', 'sparkle', 'neon', 'flames', 'none'][(seed * 7 + i * 3) % 6] : 'none' }); }
+    o.pins.push({ c, x, y, bob: ch(.4) ? R() * 6 : -1, deco: k === 2 && !later ? ['flames', 'marquee', 'sparkle', 'neon', 'flames', 'none'][(seed * 7 + i * 3) % 6] : 'none', ...later }); }
   o.binary = ch(.35) ? { x: o.mirror ? W - 86 - ri(10) : 12 + ri(10), y: 150 + ri(20), rows: 3 + ri(3), pool: Array.from({ length: 10 }, () => Array.from({ length: 12 }, () => R() < .5 ? '0' : '1').join(' ')) } : null;
   if (port && o.binary) { o.binary.y = o.menuY + 17; o.binary.rows = Math.min(o.binary.rows, 3); }
   o.fx = pick(['none', 'tear', 'vhs', 'ghost', 'roll', 'none']);
@@ -1545,9 +1604,12 @@ function drawScreen(t, frameN) {
   }
   if (S.vtext) { const str = 'SEBSCR.IM'; const vx = S.mirror ? W - 16 : 8; for (let i = 0; i < str.length; i++) put(T(str[i], '20px "Jersey 10"', P.hi, true), vx, 56 + i * 16); }
   /* pins */
-  for (const p of S.pins) { const px = Math.round(p.x), py = Math.round(p.y + (p.bob >= 0 ? Math.round(Math.sin(t * 2 + p.bob) * 1.5) : 0));
+  for (const p of S.pins) { const px = Math.round(p.x); let py = Math.round(p.y + (p.bob >= 0 ? Math.round(Math.sin(t * 2 + p.bob) * 1.5) : 0)), img = p.c, mirror = false;
+    if (p.kind === 'sun' && !calm) img = p.frames[Math.floor(t * 2) % 4]; /* the rays turn a little twice a second */
+    if (p.kind === 'die') { const e = (clock - p.rollAt) / ROLL; if (e >= 0 && e < 1) { const st = Math.floor(e * ROLL / 70); /* tumbling: up and back down, a new face every 70 ms, turned over every other one */
+      py -= Math.round(Math.sin(e * Math.PI) * 7); img = p.faces[1 + (p.from + st * 2 + st * st) % 6]; mirror = !!(st & 1); } }
     if (p.deco === 'flames') drawFlames(px, py, p.c.width, t);
-    s.drawImage(p.c, px, py); if (p.deco !== 'none' && p.deco !== 'flames') drawDeco(p.deco, px, py, p.c.width, p.c.height, t); }
+    if (mirror) { s.save(); s.translate(px + img.width, py); s.scale(-1, 1); s.drawImage(img, 0, 0); s.restore(); } else s.drawImage(img, px, py); if (p.deco !== 'none' && p.deco !== 'flames') drawDeco(p.deco, px, py, p.c.width, p.c.height, t); }
   /* creatures: where each one is this frame, then the bomb check, then the drawing */
   for (const c of S.creatures) {
     const cw = c.w * c.sc, chh = c.h * c.sc; let x, y, flip = false, fr = c.f[Math.floor(t * (c.kind === 'tornado' ? 11 : 5) + c.ph) % c.f.length];
@@ -1573,6 +1635,7 @@ function drawScreen(t, frameN) {
     hits.push({ x: x - 2, y: y - 2, w: cw + 4, h: chh + 4, critter: c });
     if (flip) { s.save(); s.translate(x + cw, y); s.scale(-1, 1); s.drawImage(fr, 0, 0, cw, chh); s.restore(); } else s.drawImage(fr, x, y, cw, chh);
   }
+  for (const p of S.pins) if (p.kind === 'die') hits.push({ x: p.x - 2, y: p.y - 2, w: p.c.width + 4, h: p.c.height + 4, pin: p }); /* after the creatures, so one in front of the die takes the click */
   /* ticker */
   s.fillStyle = S.tickInv ? P.hot : DARK; s.fillRect(0, S.tickY, W, 13);
   const tk = T(S.tickStr, '8px Silkscreen', S.tickInv ? DARK : P.ink, false); let off = -((t * S.tickSp) % tk.tw); if (off > 0) off -= tk.tw;
@@ -1943,7 +2006,7 @@ view.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch' && e.b
 view.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') carry(e); });
 for (const ev of ['pointerup', 'pointercancel']) view.addEventListener(ev, e => { if (e.pointerType !== 'touch' && letGo()) carriedAt = performance.now(); });
 view.addEventListener('click', e => { if (performance.now() - carriedAt < 400) return; /* the click that ends a carry is not a click */
-  const h = hitAt(e); if (!h || h.block) return; if (h.act) h.act(); else if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else sel = h.i; });
+  const h = hitAt(e); if (!h) { sfx.glass(); return; } /* nothing there: a tap on the glass */ if (h.block) return; if (h.act) h.act(); else if (h.url) window.open(h.url, '_blank', 'noopener'); else if (h.critter) { h.critter.jumpAt = clock; sfx.squeak(); } else if (h.pin) rollDie(h.pin); else sel = h.i; });
 /* swipe across the glass: next or previous seed */
 let sw = null;
 view.addEventListener('touchstart', e => { sw = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
